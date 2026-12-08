@@ -1,0 +1,42 @@
+# Copied from rota: .gitignore (9eb0544). Changes: dropped rota-only entries (google-services, slice doc); added coverage and k6 output ignores.
+
+# dependencies
+node_modules/
+
+# env files: ignore every .env file, keep the examples
+.env
+.env.*
+!.env.example
+
+# build output
+dist/
+build/
+
+# logs
+*.log
+
+# Expo
+.expo/
+web-build/
+expo-env.d.ts
+
+# test output
+coverage/
+
+# k6 load-test output
+load-tests/results/
+load-tests/*.json
+
+# native build artifacts
+*.jks
+*.p8
+*.p12
+*.key
+*.mobileprovision
+*.pem
+*.tsbuildinfo
+/android
+/ios
+
+# OS files
+.DS_Store

@@ -1,0 +1,145 @@
+// Copied from rota: server/src/config/envSchema.ts (9eb0544). Changes: Phase 0 variables only; PORT default 3100.
+import { z } from "zod";
+
+const emptyToUndefined = (value: unknown): unknown =>
+  value === "" ? undefined : value;
+
+function hasUrlScheme(value: string, schemes: readonly string[]): boolean {
+  if (!schemes.some((scheme) => value.startsWith(scheme))) {
+    return false;
+  }
+
+  try {
+    new URL(value);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+function isPostgresUrl(value: string): boolean {
+  return hasUrlScheme(value, ["postgres://", "postgresql://"]);
+}
+
+function isRedisUrl(value: string): boolean {
+  return hasUrlScheme(value, ["redis://", "rediss://"]);
+}
+
+export const envSchema = z.object({
+  NODE_ENV: z.preprocess(
+    emptyToUndefined,
+    z.enum(["development", "test", "production"]).default("development"),
+  ),
+  PORT: z.preprocess(
+    emptyToUndefined,
+    z.coerce.number().int().min(1).max(65535).default(3100),
+  ),
+  DATABASE_URL: z.preprocess(
+    (value) => (value === undefined ? "" : value),
+    z
+      .string()
+      .trim()
+      .min(1, "DATABASE_URL is required")
+      .refine(
+        isPostgresUrl,
+        "DATABASE_URL must be a valid postgres:// or postgresql:// URL",
+      ),
+  ),
+  DATABASE_URL_DIRECT: z.preprocess(
+    emptyToUndefined,
+    z
+      .string()
+      .trim()
+      .refine(
+        isPostgresUrl,
+        "DATABASE_URL_DIRECT must be a valid postgres:// or postgresql:// URL",
+      )
+      .optional(),
+  ),
+  DATABASE_READ_URL: z.preprocess(
+    emptyToUndefined,
+    z
+      .string()
+      .trim()
+      .refine(
+        isPostgresUrl,
+        "DATABASE_READ_URL must be a valid postgres:// or postgresql:// URL",
+      )
+      .optional(),
+  ),
+  REDIS_URL: z.preprocess(
+    (value) => (value === undefined ? "" : value),
+    z
+      .string()
+      .trim()
+      .min(1, "REDIS_URL is required")
+      .refine(
+        isRedisUrl,
+        "REDIS_URL must be a valid redis:// or rediss:// URL",
+      ),
+  ),
+  TRUST_PROXY_HOPS: z.preprocess(
+    emptyToUndefined,
+    z.coerce.number().int().min(0).max(3).default(0),
+  ),
+  SENTRY_DSN: z.preprocess(
+    emptyToUndefined,
+    z.url("SENTRY_DSN must be a valid URL").optional(),
+  ),
+  PUBLIC_API_URL: z.preprocess(
+    emptyToUndefined,
+    z.url("PUBLIC_API_URL must be a valid URL").optional(),
+  ),
+  CACHE_ENABLED: z.preprocess(
+    emptyToUndefined,
+    z
+      .enum(["true", "false"])
+      .transform((value) => value === "true")
+      .default(true),
+  ),
+  RUN_WORKER: z.preprocess(
+    emptyToUndefined,
+    z
+      .enum(["true", "false"])
+      .transform((value) => value === "true")
+      .default(true),
+  ),
+});
+
+export type Environment = z.infer<typeof envSchema>;
+
+export class EnvironmentError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = "EnvironmentError";
+  }
+}
+
+function isHttpsUrl(value: string): boolean {
+  try {
+    return new URL(value).protocol === "https:";
+  } catch {
+    return false;
+  }
+}
+
+export function parseEnvironment(values: NodeJS.ProcessEnv): Environment {
+  const parsed = envSchema.safeParse(values);
+
+  if (!parsed.success) {
+    throw new EnvironmentError(
+      `Invalid environment configuration:\n${z.prettifyError(parsed.error)}`,
+    );
+  }
+
+  const env = parsed.data;
+  if (env.NODE_ENV === "production" && env.PUBLIC_API_URL !== undefined) {
+    if (!isHttpsUrl(env.PUBLIC_API_URL)) {
+      throw new EnvironmentError(
+        "Invalid environment configuration:\nPUBLIC_API_URL must use https in production",
+      );
+    }
+  }
+
+  return env;
+}

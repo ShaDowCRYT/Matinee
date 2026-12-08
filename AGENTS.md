@@ -50,13 +50,13 @@ Never change, swap, upgrade, or "improve" these.
 - Do not add any package that is not listed here. Ask first and say what it does.
 
 **Copied from Rota**
-- Reuse Rota's modules and tests wherever the PRD says "copied from Rota". Source: `github.com/ShaDowCRYT/rota` at commit `9eb0544`, local path given by the developer.
+- Reuse Rota's modules and tests wherever the PRD says "copied from Rota". Source: `github.com/ShaDowCRYT/rota` at commit `9eb0544`. Local path: `C:\Users\HomePC\Documents\Dev and Design\rota`. Read from it; never write to it.
 - Every copied file starts with this comment: `// Copied from rota: <path in rota> (9eb0544). Changes: <one line, or "none">.`
 - Copy the matching tests with the module. Remove Rota-only concepts (teams, shards, push, settings, plans) instead of leaving dead code.
 - Never copy Rota's `.env`, secrets, or Render service IDs.
 
-**Waiting for the developer to confirm** (PRD section 12.3)
-- D-1 to D-10 are proposed defaults. Build with them only after the developer confirms the decision for that phase. Record each confirmed decision in `docs/decisions/0001-matinee-open-decisions.md`.
+**Confirmed decisions** (PRD section 12.3)
+- D-1 to D-10 were confirmed by the developer on 7 December 2026. They are locked. Their record is `docs/decisions/0001-matinee-open-decisions.md`.
 
 ## 3. What must never happen
 
