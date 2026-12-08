@@ -6,10 +6,10 @@ Mobile Task B, Final Graduation Task. Product Design and Engineering Bootcamp, D
 |-----------|-----------|
 | Product   | Matinee, a cinema ticket booking app |
 | Owner     | ShaDowCRYT |
-| Status    | Draft v1.0, ready for build planning. Section 12.3 decisions marked **Proposed** need the owner's confirmation. |
+| Status    | v1.0, decisions D-1 to D-10 confirmed by the owner on 7 December 2026 (section 12.3). |
 | Source    | Final Graduation Task, Part 2, sections 2.1, 2.2, 2.4 and 2.5 |
 | Platform  | React Native (Expo) Android development build, Node.js backend, PostgreSQL, Redis |
-| Repo      | `matinee` (Proposed, decision D-1): one repo with `/app`, `/server`, `/docs`, `/load-tests` |
+| Repo      | `matinee` (decision D-1): one repo with `/app`, `/server`, `/docs`, `/load-tests` |
 
 # 1. Overview
 
@@ -90,7 +90,7 @@ Each requirement has an ID for traceability. "Check" says how you prove it works
 | AUTH-3 | Log out of all devices. | Test: second device fails to refresh. |
 | AUTH-4 | Tokens stored in the app with expo-secure-store only. Single-flight token refresh in the app. | Code review. Copied app tests pass. |
 | AUTH-5 | Rate limit sign-up and login per IP and per email with Redis. Fails closed. | Test: the Nth request returns 429. |
-| AUTH-6 | Google sign-in (Proposed, decision D-4: only if copying Rota's module is cheap). | Login works on the dev build. |
+| AUTH-6 | Google sign-in (decision D-4: only if copying Rota's module is cheap). | Login works on the dev build. |
 
 ## F2. TMDB backend for frontend
 
@@ -114,7 +114,7 @@ Each requirement has an ID for traceability. "Check" says how you prove it works
 | SHOW-2 | Seed showtimes for current TMDB "now playing" films over the next 7 days, with a price in cents per showtime. | Rows in `showtimes`. |
 | SHOW-3 | GET showtimes by film (grouped by date and cinema) and by cinema. | Endpoint test. |
 | SHOW-4 | GET seat map: static layout (cached long) plus live availability per seat: `available`, `held`, `held_by_you`, `sold`. | Endpoint test with one held and one sold seat. |
-| SHOW-5 | Availability is near real time by polling every 3 seconds while the seat screen is open (Proposed, decision D-5). The availability response is cheap: cached sold-seat list plus one Redis `MGET` of the showtime's hold keys. | Load test shows the endpoint holds up under polling. |
+| SHOW-5 | Availability is near real time by polling every 3 seconds while the seat screen is open (decision D-5). The availability response is cheap: cached sold-seat list plus one Redis `MGET` of the showtime's hold keys. | Load test shows the endpoint holds up under polling. |
 
 ## F4. Seat holds and double-booking safety
 
@@ -132,7 +132,7 @@ Each requirement has an ID for traceability. "Check" says how you prove it works
 
 | **ID** | **Requirement** | **Check** |
 |--------|-----------------|-----------|
-| PAY-1 | Prices are stored in minor units (cents) as integers. Currency USD in test mode (Proposed, decision D-2). | Schema review. No float column for money. |
+| PAY-1 | Prices are stored in minor units (cents) as integers. Currency USD in test mode (decision D-2). | Schema review. No float column for money. |
 | PAY-2 | The server calculates subtotal, service fee, and total (section 4.2). The app only displays them. | Unit tests for the fee function. |
 | PAY-3 | Checkout requires an `Idempotency-Key` header. A repeated key returns the stored result and creates no second order or payment link. | Test. |
 | PAY-4 | Checkout confirms the user still owns every seat's hold, creates an order in `pending_payment`, resets each hold to a fresh 10-minute TTL (owner-checked Lua), and returns a Flutterwave hosted checkout link. | Test with fake payment adapter. |
@@ -199,9 +199,9 @@ Each requirement has an ID for traceability. "Check" says how you prove it works
 ## 4.1 Prices
 
 - Each showtime has `price_cents` (integer). Wheelchair spaces cost the same as standard seats.
-- Seeded prices sit between 600 and 1200 cents (Proposed, decision D-2).
+- Seeded prices sit between 600 and 1200 cents (decision D-2).
 
-## 4.2 Service fee (Proposed, decision D-6)
+## 4.2 Service fee (decision D-6)
 
 - `subtotal = sum of seat prices`
 - `serviceFee = max(50, floor(subtotal × 8 ÷ 100))`
@@ -237,7 +237,7 @@ Every state change is logged. Money movement (charge, refund) is also a ledger r
 - Failed payment webhook: the worker marks the order `failed` and releases holds.
 - User does nothing: the delayed job marks it `expired` at `hold_expires_at`. The Redis keys expire on their own anyway.
 
-## 4.6 Late webhook rule (Proposed, decision D-7)
+## 4.6 Late webhook rule (decision D-7)
 
 A verified successful payment for an order that is already `expired`:
 
@@ -351,7 +351,7 @@ Every endpoint validates input with Zod and returns consistent error codes: 400,
 - Expected: exactly 50 `201` responses, the rest `409 SEAT_TAKEN`. A `409` is expected behavior, not an error. Errors are 5xx, timeouts, and unexpected codes.
 - After the run, a proof script checks Redis (each of the 50 keys has exactly one owner) and Postgres (`SELECT showtime_id, seat_id, count(*) FROM bookings GROUP BY 1, 2 HAVING count(*) > 1` returns zero rows after a follow-up booking scenario).
 - Report: p50, p95, p99 response times, error rate, holds won versus lost, and what the logs showed.
-- Run the full 500-user test against local Docker (Postgres 5440, Redis 6390, API 3100). Run a smaller smoke run against Render, and explain the difference (Proposed, decision D-8).
+- Run the full 500-user test against local Docker (Postgres 5440, Redis 6390, API 3100). Run a smaller smoke run against Render, and explain the difference (decision D-8).
 
 ## 9.3 Tests that must exist
 
@@ -426,9 +426,9 @@ Throughout: a LEARNING-LOG.md entry after each AI-assisted feature (explain-back
 - Showtimes are seeded. There is no operator UI for creating them.
 - Refunds happen only for cancelled showtimes and the late-webhook case.
 
-## 12.3 Decisions to confirm before the phase that needs them
+## 12.3 Confirmed decisions (7 December 2026)
 
-| **ID** | **Decision** | **Proposed default** | **Needed by** |
+| **ID** | **Decision** | **Confirmed choice** | **First used in** |
 |--------|--------------|----------------------|---------------|
 | D-1 | Repo name and layout | `matinee`, one repo with `/app` and `/server` | Phase 0 |
 | D-2 | Currency and price range | USD cents (Flutterwave test account works in USD). Seeded prices 600 to 1200 cents. README notes NGN/kobo for production. | Phase 3 |
