@@ -1,0 +1,42 @@
+# Copied from rota: docker-compose.yml (9eb0544). Changes: Matinee project name and ports (5440/6390), single dev Postgres instead of a load-test profile.
+
+name: matinee
+
+services:
+  postgres:
+    image: postgres:17-alpine
+    container_name: matinee-postgres
+    ports:
+      - "127.0.0.1:5440:5432"
+    environment:
+      POSTGRES_USER: matinee_local
+      # Throwaway password for local development only. Never use this database or password anywhere else.
+      POSTGRES_PASSWORD: matinee_local_dev_only
+      POSTGRES_DB: matinee_dev
+    volumes:
+      - matinee-postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U matinee_local -d matinee_dev"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped
+
+  redis:
+    image: redis:7-alpine
+    container_name: matinee-redis
+    ports:
+      - "127.0.0.1:6390:6379"
+    command: ["redis-server", "--appendonly", "yes", "--maxmemory-policy", "noeviction"]
+    volumes:
+      - matinee-redis-data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped
+
+volumes:
+  matinee-postgres-data:
+  matinee-redis-data:
