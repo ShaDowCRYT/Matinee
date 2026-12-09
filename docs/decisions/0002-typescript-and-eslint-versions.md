@@ -1,6 +1,8 @@
-<!-- Copied from rota: docs/decisions/0002-typescript-version-for-eslint.md (9eb0544). Changes: extended with the @typescript-eslint 8.74.0 pin/override for server and app. -->
+﻿<!-- Copied from rota: docs/decisions/0002-typescript-version-for-eslint.md (9eb0544). Changes: extended with the @typescript-eslint 8.74.0 pin/override for server and app. Phase 1: added jose/@node-rs/argon2; copied auth/db/rate-limit modules and tests (removed Rota Google/reset/teams/shards code); fixed rateLimit eval to real ioredis signature (fake matches real). -->
 
-# 0002: Pin TypeScript and typescript-eslint versions
+# 0002: Rota carry-over decisions and copied files
+
+## TypeScript and typescript-eslint pin
 
 Status: Accepted
 Date: 2026-12-08
@@ -32,3 +34,9 @@ Remove the pin/overrides once the registry/cache is fresh and we deliberately up
 - ESLint installs and runs with the recommended rules in both `server` and `app`.
 - No TypeScript-only syntax changes; build, type check, and tests are unchanged.
 - `npm audit` may report moderate advisories in the dependency tree; these are not auto-fixed.
+
+## Phase 1 copied files (9eb0544)
+
+Copied and adapted (Rota-only code removed): `server/src/lib/{password,password.test,refreshToken,refreshToken.test,opaqueToken,time,tokens}.ts`, `server/src/middleware/{auth,rateLimit,rateLimit.test}.ts`, `server/src/db/{readRouting,readRouting.test,readYourWrites,readYourWrites.test,transaction}.ts`, `server/src/db/pool.ts`, `server/scripts/safeDatabaseError.ts`. New Matinee auth module files were written (no Google/reset/teams/shards). Added packages: `jose`, `@node-rs/argon2`.
+
+

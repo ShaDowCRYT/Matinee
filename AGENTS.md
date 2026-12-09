@@ -1,4 +1,4 @@
-# AGENTS.md: Matinee
+﻿# AGENTS.md: Matinee
 
 This file tells you HOW to behave while building Matinee. The PRD tells you WHAT to build.
 Every rule here is an order.
@@ -9,7 +9,7 @@ Matinee is a cinema ticket booking app. Users browse films (data from TMDB, thro
 
 - Building: Mobile Task B, PRD Draft v1.0. The PRD is the source of truth. It lives at `docs/Matinee-PRD.md`.
 - If the PRD and this file disagree about what to build, stop and ask.
-- Current phase: **Phase 0 foundations. No phase is done yet.**
+- Current phase: **Phase 1 platform. Phase 0 is done.**
 - Platform: Android development build only. The developer works on Windows in PowerShell.
 - The developer is a beginner. Before each step, explain it in simple English. Explain any new term in one line. Do one task at a time and wait for "ok" before the next.
 
@@ -191,3 +191,4 @@ Stop and ask. Never guess.
 - Never disable a check, test, lint rule, or type rule to make a build pass. The only approved exception is `"skipLibCheck": true` in the server tsconfig (carried over from Rota decision 0004).
 - For anything the PRD or this file does not settle, give at most 2 options with one recommendation and wait for the developer's answer. Then record it in `docs/decisions/`.
 - If two rules conflict, or the PRD is unclear, stop and say exactly which lines conflict.
+
