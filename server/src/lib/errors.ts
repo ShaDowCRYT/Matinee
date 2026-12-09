@@ -3,6 +3,16 @@ export function getErrorMessage(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
 }
 
+const DEFAULT_CODES: Record<number, string> = {
+  400: "INVALID_REQUEST",
+  401: "UNAUTHORIZED",
+  403: "FORBIDDEN",
+  404: "NOT_FOUND",
+  409: "CONFLICT",
+  429: "RATE_LIMITED",
+  503: "SERVICE_UNAVAILABLE",
+};
+
 export class HttpError extends Error {
   readonly status: number;
   readonly code: string;
@@ -11,14 +21,19 @@ export class HttpError extends Error {
   constructor(
     status: number,
     message: string,
-    code: string,
+    codeOrHeaders?: string | Record<string, string>,
     headers: Record<string, string> = {},
   ) {
     super(message);
     this.name = "HttpError";
     this.status = status;
-    this.code = code;
-    this.headers = headers;
+    if (typeof codeOrHeaders === "string") {
+      this.code = codeOrHeaders;
+      this.headers = headers;
+    } else {
+      this.code = DEFAULT_CODES[status] ?? "ERROR";
+      this.headers = codeOrHeaders ?? {};
+    }
   }
 }
 

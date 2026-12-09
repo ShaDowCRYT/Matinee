@@ -1,4 +1,4 @@
-# Matinee: Product Requirements Document
+﻿# Matinee: Product Requirements Document
 
 Mobile Task B, Final Graduation Task. Product Design and Engineering Bootcamp, Dev and Design HQ
 
@@ -204,7 +204,7 @@ Each requirement has an ID for traceability. "Check" says how you prove it works
 ## 4.2 Service fee (decision D-6)
 
 - `subtotal = sum of seat prices`
-- `serviceFee = max(50, floor(subtotal × 8 ÷ 100))`
+- `serviceFee = max(50, floor(subtotal Ã— 8 Ã· 100))`
 - `total = subtotal + serviceFee`
 - Whole numbers only. Multiply first, divide last, round down. Fee settings live in config, not inline in code.
 - Required unit tests: 1 seat, 8 seats, minimum fee kicks in, large subtotal, rounding edge (result ends in .99 before floor).
@@ -212,11 +212,11 @@ Each requirement has an ID for traceability. "Check" says how you prove it works
 ## 4.3 Order states
 
 ```
-pending_payment ──(verified webhook, seats still free)──► paid ──(showtime cancelled)──► refund_pending ──► refunded
-      │                                                                                   ▲
-      ├──(payment failed / user cancels)──► failed                                         │
-      └──(hold expired)──► expired ──(late verified webhook, seat taken)──────────────────┘
-                              └──(late verified webhook, seats free)──► paid
+pending_payment â”€â”€(verified webhook, seats still free)â”€â”€â–º paid â”€â”€(showtime cancelled)â”€â”€â–º refund_pending â”€â”€â–º refunded
+      â”‚                                                                                   â–²
+      â”œâ”€â”€(payment failed / user cancels)â”€â”€â–º failed                                         â”‚
+      â””â”€â”€(hold expired)â”€â”€â–º expired â”€â”€(late verified webhook, seat taken)â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”˜
+                              â””â”€â”€(late verified webhook, seats free)â”€â”€â–º paid
 ```
 
 Every state change is logged. Money movement (charge, refund) is also a ledger row.
@@ -322,7 +322,7 @@ No sharding simulation, so all tables live in one database.
 | ledger_entries | id, order_id, type, amount_cents, currency, provider_ref, created_at | Type: charge or refund. Append-only via database trigger. |
 | webhook_events | event_id, provider, payload, received_at, processed_at | Unique event_id. |
 
-**Redis keys (not tables):** `hold:{showtimeId}:{seatId}` → userId (TTL 600 s). `wr:active:{showtimeId}` and `wr:queue:{showtimeId}` (sorted sets). `ryow:{userId}`. `tmdb:*` (fresh and stale copies). `seatmap:layout:{screenId}`, `seatmap:sold:{showtimeId}`. Rate-limit keys.
+**Redis keys (not tables):** `hold:{showtimeId}:{seatId}` â†’ userId (TTL 600 s). `wr:active:{showtimeId}` and `wr:queue:{showtimeId}` (sorted sets). `ryow:{userId}`. `tmdb:*` (fresh and stale copies). `seatmap:layout:{screenId}`, `seatmap:sold:{showtimeId}`. Rate-limit keys.
 
 # 9. API Surface and Testing
 
@@ -330,7 +330,7 @@ No sharding simulation, so all tables live in one database.
 
 | **Area** | **Endpoints** |
 |----------|---------------|
-| Auth | POST /auth/signup, /auth/login, /auth/refresh, /auth/logout, /auth/logout-all, (/auth/google if D-4) |
+| Auth | POST /auth/signup, /auth/login, /auth/refresh, /auth/logout, /auth/logout-all, GET /me, (/auth/google if D-4) |
 | Films (TMDB BFF) | GET /movies/now-playing, /movies/upcoming, /movies/search?q=, /movies/:id |
 | Showtimes | GET /movies/:id/showtimes?from=&days=, GET /cinemas, GET /cinemas/:id/showtimes |
 | Seat map | GET /showtimes/:id/seat-map (layout), GET /showtimes/:id/availability (live) |
@@ -435,7 +435,7 @@ Throughout: a LEARNING-LOG.md entry after each AI-assisted feature (explain-back
 | D-3 | Cinemas | Invented names set in Lagos, no real chain branding | Phase 3 |
 | D-4 | Google sign-in | Include only if Rota's module copies across with little work. Otherwise email and password only. | Phase 1 |
 | D-5 | Live seat updates | Polling every 3 seconds against a cheap cached availability endpoint | Phase 3 |
-| D-6 | Service fee | `max(50, floor(subtotal × 8 ÷ 100))` cents, settings in config | Phase 5 |
+| D-6 | Service fee | `max(50, floor(subtotal Ã— 8 Ã· 100))` cents, settings in config | Phase 5 |
 | D-7 | Late webhook | Book if seats are still free, otherwise automatic refund (section 4.6) | Phase 5 |
 | D-8 | Load test target | Full test local, smoke run on Render | Phase 9 |
 | D-9 | BottomSheet | Build our own on Reanimated and Gesture Handler (no bottom-sheet library) | Phase 7 |
@@ -455,3 +455,4 @@ Throughout: a LEARNING-LOG.md entry after each AI-assisted feature (explain-back
 | What did your load test reveal that you did not expect? | `load-tests/REPORT.md` |
 
 *End of document.*
+

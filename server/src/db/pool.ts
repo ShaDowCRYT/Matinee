@@ -1,4 +1,4 @@
-// Copied from rota: server/src/db/pool.ts (9eb0544). Changes: single database; read routing deferred to Phase 1; pool size fixed at 10 per decision 0003.
+// Copied from rota: server/src/db/pool.ts (9eb0544). Changes: single database, no shards; optional DATABASE_READ_URL read pool (falls back to primary); fixed pool size per decision 0008.
 import { Pool } from "pg";
 
 import { env } from "../config/env.js";
@@ -6,13 +6,13 @@ import { getErrorMessage } from "../lib/errors.js";
 import { logger } from "../lib/logger.js";
 import { createDb, type Database } from "./client.js";
 
-// Rota decision 0003: 10 connections per server instance, a starting point the
-// Phase 9 load test can revisit. The DB_POOL_MAX override arrives with read
-// routing in Phase 1.
+// Decision 0008: 10 connections per pool per server instance (starting point).
 const POOL_MAX = 10;
 
 let primaryPool: Pool | undefined;
-let database: Database | undefined;
+let readPool: Pool | undefined;
+let primaryDatabase: Database | undefined;
+let readDatabase: Database | undefined;
 
 function createPool(connectionString: string): Pool {
   const created = new Pool({
@@ -32,33 +32,44 @@ function createPool(connectionString: string): Pool {
 }
 
 export function getPool(): Pool {
-  if (primaryPool !== undefined) {
-    return primaryPool;
-  }
-
+  if (primaryPool !== undefined) return primaryPool;
   primaryPool = createPool(env.DATABASE_URL);
   return primaryPool;
 }
 
-export function getDatabase(): Database {
-  if (database !== undefined) {
-    return database;
-  }
+export function getReadPool(): Pool {
+  if (env.DATABASE_READ_URL === undefined) return getPool();
+  if (readPool !== undefined) return readPool;
+  readPool = createPool(env.DATABASE_READ_URL);
+  return readPool;
+}
 
-  database = createDb(getPool());
-  return database;
+export function getDatabase(): Database {
+  if (primaryDatabase !== undefined) return primaryDatabase;
+  primaryDatabase = createDb(getPool());
+  return primaryDatabase;
+}
+
+export function getReadDatabase(): Database {
+  if (env.DATABASE_READ_URL === undefined) return getDatabase();
+  if (readDatabase !== undefined) return readDatabase;
+  readDatabase = createDb(getReadPool());
+  return readDatabase;
 }
 
 export async function checkDatabase(): Promise<void> {
-  await getPool().query("SELECT 1");
+  const pools = [getPool(), ...(env.DATABASE_READ_URL === undefined ? [] : [getReadPool()])];
+  await Promise.all(pools.map((current) => current.query("SELECT 1")));
 }
 
 export async function closePool(): Promise<void> {
-  const current = primaryPool;
+  const pools = [
+    ...(primaryPool === undefined ? [] : [primaryPool]),
+    ...(readPool === undefined ? [] : [readPool]),
+  ];
   primaryPool = undefined;
-  database = undefined;
-
-  if (current !== undefined) {
-    await current.end();
-  }
+  readPool = undefined;
+  primaryDatabase = undefined;
+  readDatabase = undefined;
+  await Promise.all(pools.map((current) => current.end()));
 }

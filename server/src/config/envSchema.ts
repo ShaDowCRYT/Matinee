@@ -104,6 +104,10 @@ export const envSchema = z.object({
       .transform((value) => value === "true")
       .default(true),
   ),
+  JWT_ACCESS_SECRET: z.preprocess(
+    emptyToUndefined,
+    z.string().trim().min(32, "JWT_ACCESS_SECRET must be at least 32 characters").optional(),
+  ),
 });
 
 export type Environment = z.infer<typeof envSchema>;
@@ -139,6 +143,11 @@ export function parseEnvironment(values: NodeJS.ProcessEnv): Environment {
         "Invalid environment configuration:\nPUBLIC_API_URL must use https in production",
       );
     }
+  }
+  if (env.NODE_ENV === "production" && env.JWT_ACCESS_SECRET === undefined) {
+    throw new EnvironmentError(
+      "Invalid environment configuration:\nJWT_ACCESS_SECRET is required in production",
+    );
   }
 
   return env;
