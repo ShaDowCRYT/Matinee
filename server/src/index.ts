@@ -1,18 +1,39 @@
-// Copied from rota: server/src/index.ts (9eb0544). Changes: Phase 0 wiring only (app, pool, redis, sentry).
+// Copied from rota: server/src/index.ts (9eb0544). Changes: Phase 1 wires auth routes with Redis rate limiter and DB-backed auth service.
 import { createApp } from "./app.js";
 import { env } from "./config/env.js";
-import { checkDatabase, closePool } from "./db/pool.js";
+import { checkDatabase, closePool, getDatabase, getReadDatabase } from "./db/pool.js";
 import { getErrorMessage } from "./lib/errors.js";
 import { logger } from "./lib/logger.js";
-import { checkRedis, closeRedis } from "./lib/redis.js";
+import { createPasswordService } from "./lib/password.js";
+import { checkRedis, closeRedis, getRedis } from "./lib/redis.js";
 import { initSentry } from "./lib/sentry.js";
+import { createTokenIssuer } from "./lib/tokens.js";
+import { createRedisFixedWindowLimiter } from "./middleware/rateLimit.js";
+import { createAuthRepository } from "./modules/auth/repository.js";
+import { createAuthRouter } from "./modules/auth/routes.js";
+import { createAuthService } from "./modules/auth/service.js";
+import { configureReadYourWrites, createRedisReadYourWrites } from "./db/readYourWrites.js";
 
 initSentry({ dsn: env.SENTRY_DSN, environment: env.NODE_ENV });
+
+const redis = getRedis(env.REDIS_URL);
+configureReadYourWrites(createRedisReadYourWrites(redis));
+
+const authService = createAuthService({
+  repository: createAuthRepository(getDatabase(), getReadDatabase()),
+  passwords: createPasswordService(),
+  tokens: createTokenIssuer({
+    secret: env.JWT_ACCESS_SECRET ?? "dev-only-secret-change-me-please-32-chars",
+    ttlSeconds: 15 * 60,
+  }),
+  refreshTtlDays: 30,
+});
 
 const app = createApp({
   checkDatabase,
   checkRedis: () => checkRedis(env.REDIS_URL),
   trustProxyHops: env.TRUST_PROXY_HOPS,
+  authRouter: createAuthRouter(authService, createRedisFixedWindowLimiter(redis)),
 });
 
 const server = app.listen(env.PORT, "0.0.0.0", () => {

@@ -1,7 +1,7 @@
-// Copied from rota: server/src/app.ts (9eb0544). Changes: only request ID, request logging, JSON limit, trust proxy, GET /health, 404 and error handler; health checks Postgres and Redis through injected checks.
+// Copied from rota: server/src/app.ts (9eb0544). Changes: Phase 1 adds auth router wiring; health checks Postgres and Redis through injected checks.
 import { randomUUID } from "node:crypto";
 
-import express, { type Express, type Request } from "express";
+import express, { type Express, type Request, type Router } from "express";
 
 import { getErrorMessage } from "./lib/errors.js";
 import { logger } from "./lib/logger.js";
@@ -14,9 +14,9 @@ export interface AppDependencies {
   checkDatabase: DatabaseCheck;
   checkRedis: RedisCheck;
   trustProxyHops: number;
+  authRouter?: Router;
 }
 
-// Auth middleware populates req.user in a later phase; it is null for now.
 type RequestWithUser = Request & { user?: { id?: string } };
 
 async function runCheck(
@@ -80,6 +80,10 @@ export function createApp(deps: AppDependencies): Express {
 
     res.status(503).json({ status: "error", ...dependencies });
   });
+
+  if (deps.authRouter) {
+    app.use(deps.authRouter);
+  }
 
   app.use((_req, res) => {
     res.status(404).json({ error: "Not found", code: "NOT_FOUND" });
