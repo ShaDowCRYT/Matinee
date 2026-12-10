@@ -62,7 +62,23 @@ export class FakeRedis implements RedisLike {
     return 1;
   }
 
-  async eval(_script: string, _numkeys: number, ...args: (string | number)[]): Promise<unknown> { const key = String(args[0]); const seconds = Number(args[1]); if (!key || !Number.isInteger(seconds)) throw new Error("invalid eval arguments"); const count = await this.incr(key); if (count === 1) await this.expire(key, seconds); return count; }
+  async eval(
+    _script: string,
+    keys: readonly string[],
+    args: readonly (string | number)[],
+  ): Promise<number> {
+    const key = keys[0];
+    const seconds = Number(args[0]);
+    if (key === undefined || !Number.isInteger(seconds)) {
+      throw new Error("invalid eval arguments");
+    }
+
+    const count = await this.incr(key);
+    if (count === 1) {
+      await this.expire(key, seconds);
+    }
+    return count;
+  }
 
   keys(): string[] { return [...this.expiries.keys()]; }
   expiryFor(key: string): number | undefined { return this.expiries.get(key); }

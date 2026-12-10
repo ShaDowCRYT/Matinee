@@ -1,8 +1,20 @@
-// Copied from rota: server/src/lib/redis.ts (9eb0544). Changes: none.
+// Copied from rota: server/src/lib/redis.ts (9eb0544). Changes: added createRedisAdapter so only this file knows ioredis's eval argument order.
 import { Redis } from "ioredis";
 
+import type { RedisLike } from "../middleware/rateLimit.js";
 import { getErrorMessage } from "./errors.js";
 import { logger } from "./logger.js";
+
+type IoredisEvalClient = {
+  eval(script: string, numkeys: number, ...args: (string | number)[]): unknown;
+};
+
+export function createRedisAdapter(redis: IoredisEvalClient): RedisLike {
+  return {
+    eval: (script, keys, args) =>
+      redis.eval(script, keys.length, ...keys, ...args) as Promise<unknown>,
+  };
+}
 
 let client: Redis | undefined;
 

@@ -1,4 +1,4 @@
-﻿// Copied from rota: server/src/middleware/rateLimit.ts (9eb0544). Changes: kept Redis fixed-window limiter and signup/login limits only; fail-closed 503 code; fixed eval call to ioredis shape (script,numkeys,...args) and typed RedisLike to match real client.
+﻿// Copied from rota: server/src/middleware/rateLimit.ts (9eb0544). Changes: kept Redis fixed-window limiter and signup/login limits only; fail-closed 503 code. Rota's ioredis adapter moved from index.ts to lib/redis.ts.
 import { createHash } from "node:crypto";
 
 import type { Request, RequestHandler } from "express";
@@ -7,7 +7,7 @@ import { getErrorMessage, HttpError } from "../lib/errors.js";
 import { logger } from "../lib/logger.js";
 
 export interface RedisLike {
-  eval(script: string, numkeys: number, ...args: (string | number)[]): Promise<unknown>;
+  eval(script: string, keys: readonly string[], args: readonly (string | number)[]): Promise<unknown>;
 }
 
 export interface RateLimiter {
@@ -33,7 +33,7 @@ export function createRedisFixedWindowLimiter(redis: RedisLike): RateLimiter {
     async consume(key, limit, windowSeconds) {
       let count: number;
       try {
-        const result = await redis.eval(consumeScript, 1, key, windowSeconds);
+        const result = await redis.eval(consumeScript, [key], [windowSeconds]);
         count = Number(result);
       } catch (error) {
         logger.error("redis rate limit check failed", {

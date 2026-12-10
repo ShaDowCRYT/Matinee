@@ -1,4 +1,4 @@
-﻿// Copied from rota: server/src/middleware/rateLimit.test.ts (9eb0544). Changes: adapted to Matinee app shape/error codes; kept limiter behavior and signup/login limit checks; fake Redis eval matches real ioredis call shape.
+﻿// Copied from rota: server/src/middleware/rateLimit.test.ts (9eb0544). Changes: adapted to Matinee app shape/error codes; kept limiter behavior and signup/login limit checks. Rota's ioredis adapter moved from index.ts to lib/redis.ts.
 import type { Server } from "node:http";
 
 import express from "express";

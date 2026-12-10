@@ -1,4 +1,4 @@
-﻿<!-- Copied from rota: docs/decisions/0002-typescript-version-for-eslint.md (9eb0544). Changes: extended with the @typescript-eslint 8.74.0 pin/override for server and app. Phase 1: added jose/@node-rs/argon2; copied auth/db/rate-limit modules and tests (removed Rota Google/reset/teams/shards code); fixed rateLimit eval to real ioredis signature (fake matches real). -->
+﻿<!-- Copied from rota: docs/decisions/0002-typescript-version-for-eslint.md (9eb0544). Changes: extended with the @typescript-eslint 8.74.0 pin/override for server and app. Phase 1: added jose/@node-rs/argon2; copied auth/db/rate-limit modules and tests (removed Rota Google/reset/teams/shards code); Rota's ioredis adapter moved from index.ts to lib/redis.ts. -->
 
 # 0002: Rota carry-over decisions and copied files
 

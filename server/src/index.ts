@@ -5,7 +5,7 @@ import { checkDatabase, closePool, getDatabase, getReadDatabase } from "./db/poo
 import { getErrorMessage } from "./lib/errors.js";
 import { logger } from "./lib/logger.js";
 import { createPasswordService } from "./lib/password.js";
-import { checkRedis, closeRedis, getRedis } from "./lib/redis.js";
+import { checkRedis, closeRedis, createRedisAdapter, getRedis } from "./lib/redis.js";
 import { initSentry } from "./lib/sentry.js";
 import { createTokenIssuer } from "./lib/tokens.js";
 import { createRedisFixedWindowLimiter } from "./middleware/rateLimit.js";
@@ -33,7 +33,7 @@ const app = createApp({
   checkDatabase,
   checkRedis: () => checkRedis(env.REDIS_URL),
   trustProxyHops: env.TRUST_PROXY_HOPS,
-  authRouter: createAuthRouter(authService, createRedisFixedWindowLimiter(redis)),
+  authRouter: createAuthRouter(authService, createRedisFixedWindowLimiter(createRedisAdapter(redis))),
 });
 
 const server = app.listen(env.PORT, "0.0.0.0", () => {
