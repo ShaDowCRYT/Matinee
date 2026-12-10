@@ -39,4 +39,8 @@ Remove the pin/overrides once the registry/cache is fresh and we deliberately up
 
 Copied and adapted (Rota-only code removed): `server/src/lib/{password,password.test,refreshToken,refreshToken.test,opaqueToken,time,tokens}.ts`, `server/src/middleware/{auth,rateLimit,rateLimit.test}.ts`, `server/src/db/{readRouting,readRouting.test,readYourWrites,readYourWrites.test,transaction}.ts`, `server/src/db/pool.ts`, `server/scripts/safeDatabaseError.ts`. New Matinee auth module files were written (no Google/reset/teams/shards). Added packages: `jose`, `@node-rs/argon2`.
 
+## Phase 2 copied file (9eb0544)
+
+- `server/src/lib/cache.ts` copied from Rota and reduced to a minimal fail-open Redis JSON cache helper for TMDB (Rota domain-specific cache removed). Matches decisions 0037 (fail-open cache) and 0010.
+
 
