@@ -108,6 +108,17 @@ export const envSchema = z.object({
     emptyToUndefined,
     z.string().trim().min(32, "JWT_ACCESS_SECRET must be at least 32 characters").optional(),
   ),
+  TMDB_API_READ_TOKEN: z.preprocess(emptyToUndefined, z.string().trim().min(1).optional()),
+  TMDB_BASE_URL: z.preprocess(
+    emptyToUndefined,
+    z.url("TMDB_BASE_URL must be a valid URL").default("https://api.themoviedb.org/3"),
+  ),
+  TMDB_IMAGE_BASE_URL: z.preprocess(
+    emptyToUndefined,
+    z.url("TMDB_IMAGE_BASE_URL must be a valid URL").default("https://image.tmdb.org/t/p"),
+  ),
+  TMDB_REGION: z.preprocess(emptyToUndefined, z.string().trim().min(2).default("NG")),
+  TMDB_LANGUAGE: z.preprocess(emptyToUndefined, z.string().trim().min(2).default("en-US")),
 });
 
 export type Environment = z.infer<typeof envSchema>;
@@ -147,6 +158,11 @@ export function parseEnvironment(values: NodeJS.ProcessEnv): Environment {
   if (env.NODE_ENV === "production" && env.JWT_ACCESS_SECRET === undefined) {
     throw new EnvironmentError(
       "Invalid environment configuration:\nJWT_ACCESS_SECRET is required in production",
+    );
+  }
+  if (env.NODE_ENV === "production" && env.TMDB_API_READ_TOKEN === undefined) {
+    throw new EnvironmentError(
+      "Invalid environment configuration:\nTMDB_API_READ_TOKEN is required in production",
     );
   }
 
