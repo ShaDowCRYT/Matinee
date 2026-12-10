@@ -11,6 +11,7 @@ Source: Phase 1 platform (PRD AUTH-1..AUTH-5, AGENTS rules 18/20/22/23)
 - Access token carries only user id (`sub`). It never carries role.
 - `requireAdmin` loads role from primary DB on every admin request; role change takes effect on next request.
 - Signup/login rate limits: Redis fixed-window, per IP and per email; fail closed (503 `RATE_LIMIT_UNAVAILABLE` when Redis unavailable). Uses Rota limits (signup 5/hour/IP, login 10/15min/IP + 5/15min/email).
+- Lua scripts go through the `lib/redis.ts` adapter, so only that file knows ioredis's eval argument order.
 - Read-your-own-writes: Redis marker `ryow:<userId>` TTL 5s after successful non-GET; falls back to primary on Redis check failure.
 - Logout-all revokes all refresh tokens for the user.
 
