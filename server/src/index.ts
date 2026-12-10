@@ -13,6 +13,9 @@ import { createAuthRepository } from "./modules/auth/repository.js";
 import { createAuthRouter } from "./modules/auth/routes.js";
 import { createAuthService } from "./modules/auth/service.js";
 import { configureReadYourWrites, createRedisReadYourWrites } from "./db/readYourWrites.js";
+import { createTmdbClient, createTmdbService } from "./providers/tmdb/index.js";
+import { createMoviesRouter } from "./modules/movies/routes.js";
+import { createMoviesService } from "./modules/movies/service.js";
 
 initSentry({ dsn: env.SENTRY_DSN, environment: env.NODE_ENV });
 
@@ -29,11 +32,27 @@ const authService = createAuthService({
   refreshTtlDays: 30,
 });
 
+const tmdbService = createTmdbService({
+  client: createTmdbClient({
+    baseUrl: env.TMDB_BASE_URL,
+    token: env.TMDB_API_READ_TOKEN ?? "missing-tmdb-token",
+  }),
+  cacheStore: {
+    get: (key) => redis.get(key),
+    set: (key, value, mode, seconds) => redis.set(key, value, mode, seconds),
+    del: (...keys) => redis.del(...keys),
+  },
+  imageBaseUrl: env.TMDB_IMAGE_BASE_URL,
+  region: env.TMDB_REGION,
+  language: env.TMDB_LANGUAGE,
+});
+
 const app = createApp({
   checkDatabase,
   checkRedis: () => checkRedis(env.REDIS_URL),
   trustProxyHops: env.TRUST_PROXY_HOPS,
   authRouter: createAuthRouter(authService, createRedisFixedWindowLimiter(createRedisAdapter(redis))),
+  moviesRouter: createMoviesRouter(createMoviesService(tmdbService)),
 });
 
 const server = app.listen(env.PORT, "0.0.0.0", () => {

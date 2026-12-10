@@ -15,6 +15,7 @@ export interface AppDependencies {
   checkRedis: RedisCheck;
   trustProxyHops: number;
   authRouter?: Router;
+  moviesRouter?: Router;
 }
 
 type RequestWithUser = Request & { user?: { id?: string } };
@@ -83,6 +84,9 @@ export function createApp(deps: AppDependencies): Express {
 
   if (deps.authRouter) {
     app.use(deps.authRouter);
+  }
+  if (deps.moviesRouter) {
+    app.use(deps.moviesRouter);
   }
 
   app.use((_req, res) => {

@@ -23,6 +23,11 @@ const settingsKeys = [
   "PUBLIC_API_URL",
   "CACHE_ENABLED",
   "RUN_WORKER",
+  "TMDB_API_READ_TOKEN",
+  "TMDB_BASE_URL",
+  "TMDB_IMAGE_BASE_URL",
+  "TMDB_REGION",
+  "TMDB_LANGUAGE",
 ];
 
 const sensitiveKeyPattern =

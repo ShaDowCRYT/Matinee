@@ -18,3 +18,9 @@ All automated checks passed, including builds, type checks, linting, 34 tests, s
 - Implemented Redis rate limiting, admin authorization, database read/write routing, and read-your-own-writes support.
 - All 12 verification checks passed, with 46 server tests passing and security checks completed.
 - Google sign-in remains deferred due to native setup requirements; all other Phase 1 requirements are met.
+
+## Phase 2 - TMDB backend for frontend (2026-12-10)
+- Phase 2 successfully integrated TMDB into Matinee, providing server-side movie endpoints for now-playing, upcoming, search, and movie details.
+- Implemented secure API communication, Redis caching, stale-data fallback, automatic retries, timeout handling, and request validation.
+- Real TMDB and Redis tests passed, including cache performance and failure recovery. All 12 verification checks passed.
+- TMDB attribution (API-6) is deferred to Phase 8.
