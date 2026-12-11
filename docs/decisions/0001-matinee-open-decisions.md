@@ -13,7 +13,7 @@ The owner confirmed D-1 to D-10 on 7 December 2026. They are locked: build with 
 | D-2 | Currency and price range | USD cents (Flutterwave test account works in USD). Seeded prices 600 to 1200 cents. README notes NGN/kobo for production. | Flutterwave's test account works in USD; prices stay in whole cents. | Accepted | 2026-12-07 | Phase 3 |
 | D-3 | Cinemas | Invented names set in Lagos, no real chain branding | Invented Lagos cinemas avoid real chain branding. | Accepted | 2026-12-07 | Phase 3 |
 | D-4 | Google sign-in | Include only if Rota's module copies across with little work. Otherwise email and password only. | Only worth taking if Rota's Google module copies with little work. | Accepted | 2026-12-07 | Phase 1 |
-| D-5 | Live seat updates | Polling every 3 seconds against a cheap cached availability endpoint | Cheap cached polling gives near-real-time updates without a live socket. | Accepted | 2026-12-07 | Phase 3 |
+| D-5 | Live seat updates | Polling every 3 seconds against a cheap cached availability endpoint | Cheap cached polling gives near-real-time updates without a live socket. | Accepted | 2026-12-07 | Phase 4 |
 | D-6 | Service fee | `max(50, floor(subtotal × 8 ÷ 100))` cents, settings in config | A 50-cent floor and 8% rate, kept in config. | Accepted | 2026-12-07 | Phase 5 |
 | D-7 | Late webhook | Book if seats are still free, otherwise automatic refund (section 4.6) | Book if seats are free, else refund; the user never loses money. | Accepted | 2026-12-07 | Phase 5 |
 | D-8 | Load test target | Full test local, smoke run on Render | Local Docker proves the design; Render only needs a smoke run. | Accepted | 2026-12-07 | Phase 9 |

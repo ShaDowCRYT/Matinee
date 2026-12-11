@@ -16,6 +16,9 @@ import { configureReadYourWrites, createRedisReadYourWrites } from "./db/readYou
 import { createTmdbClient, createTmdbService } from "./providers/tmdb/index.js";
 import { createMoviesRouter } from "./modules/movies/routes.js";
 import { createMoviesService } from "./modules/movies/service.js";
+import { createCatalogueRepository } from "./modules/catalogue/repository.js";
+import { createCatalogueRouter } from "./modules/catalogue/routes.js";
+import { createCatalogueService } from "./modules/catalogue/service.js";
 
 initSentry({ dsn: env.SENTRY_DSN, environment: env.NODE_ENV });
 
@@ -32,19 +35,27 @@ const authService = createAuthService({
   refreshTtlDays: 30,
 });
 
+const cacheStore = {
+  get: (key: string) => redis.get(key),
+  set: (key: string, value: string, mode: "EX", seconds: number) =>
+    redis.set(key, value, mode, seconds),
+  del: (...keys: string[]) => redis.del(...keys),
+};
+
 const tmdbService = createTmdbService({
   client: createTmdbClient({
     baseUrl: env.TMDB_BASE_URL,
     token: env.TMDB_API_READ_TOKEN ?? "missing-tmdb-token",
   }),
-  cacheStore: {
-    get: (key) => redis.get(key),
-    set: (key, value, mode, seconds) => redis.set(key, value, mode, seconds),
-    del: (...keys) => redis.del(...keys),
-  },
+  cacheStore,
   imageBaseUrl: env.TMDB_IMAGE_BASE_URL,
   region: env.TMDB_REGION,
   language: env.TMDB_LANGUAGE,
+});
+
+const catalogueService = createCatalogueService({
+  repository: createCatalogueRepository(getDatabase(), getReadDatabase()),
+  cacheStore,
 });
 
 const app = createApp({
@@ -53,6 +64,7 @@ const app = createApp({
   trustProxyHops: env.TRUST_PROXY_HOPS,
   authRouter: createAuthRouter(authService, createRedisFixedWindowLimiter(createRedisAdapter(redis))),
   moviesRouter: createMoviesRouter(createMoviesService(tmdbService)),
+  catalogueRouter: createCatalogueRouter(catalogueService),
 });
 
 const server = app.listen(env.PORT, "0.0.0.0", () => {
