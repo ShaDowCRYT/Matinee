@@ -16,6 +16,7 @@ export interface AppDependencies {
   trustProxyHops: number;
   authRouter?: Router;
   moviesRouter?: Router;
+  catalogueRouter?: Router;
 }
 
 type RequestWithUser = Request & { user?: { id?: string } };
@@ -87,6 +88,9 @@ export function createApp(deps: AppDependencies): Express {
   }
   if (deps.moviesRouter) {
     app.use(deps.moviesRouter);
+  }
+  if (deps.catalogueRouter) {
+    app.use(deps.catalogueRouter);
   }
 
   app.use((_req, res) => {
