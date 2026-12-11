@@ -24,3 +24,13 @@ All automated checks passed, including builds, type checks, linting, 34 tests, s
 - Implemented secure API communication, Redis caching, stale-data fallback, automatic retries, timeout handling, and request validation.
 - Real TMDB and Redis tests passed, including cache performance and failure recovery. All 12 verification checks passed.
 - TMDB attribution (API-6) is deferred to Phase 8.
+
+## 2026-12-11: Phase 3, catalogue
+
+Phase 3 introduced Lagos cinemas, realistic screen layouts, and seven days of movie showtimes, seeded using TMDB now-playing films.
+
+Built three cinemas with six screens, including a large 352-seat screen with wheelchair spaces, and public endpoints for browsing cinemas, showtimes, and seat layouts.
+
+Implemented Redis caching with PostgreSQL fallback when caching fails. Live seat availability is deferred to Phase 4.
+
+In short: Matinee now has cinemas, seats, and showtimes that users can browse.
