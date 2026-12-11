@@ -116,6 +116,8 @@ Each requirement has an ID for traceability. "Check" says how you prove it works
 | SHOW-4 | GET seat map: static layout (cached long) plus live availability per seat: `available`, `held`, `held_by_you`, `sold`. | Endpoint test with one held and one sold seat. |
 | SHOW-5 | Availability is near real time by polling every 3 seconds while the seat screen is open (decision D-5). The availability response is cheap: cached sold-seat list plus one Redis `MGET` of the showtime's hold keys. | Load test shows the endpoint holds up under polling. |
 
+Phase 3 checklist: SHOW-1 to SHOW-3 are built in Phase 3. The Phase 3 seat-map endpoint returns the showtime summary and the physical layout only. SHOW-4 and SHOW-5 (live per-seat availability and polling) move to Phase 4.
+
 ## F4. Seat holds and double-booking safety
 
 | **ID** | **Requirement** | **Check** |
@@ -311,7 +313,7 @@ No sharding simulation, so all tables live in one database.
 | users | id, email, password_hash, role, created_at | Email unique. Role: customer or admin. |
 | refresh_tokens | id, user_id, family_id, token_hash, used_at, revoked_at | Copied from Rota. |
 | idempotency_keys | key, user_id, request_hash, response, created_at | Unique (user_id, key). |
-| movies | id, tmdb_id, title, poster_path, backdrop_path, runtime_minutes, rating, synced_at | Local snapshot of films with showtimes. tmdb_id unique. |
+| movies | id, tmdb_id, title, poster_url, backdrop_url, runtime_minutes, rating, synced_at | Local snapshot of films with showtimes. Full image URLs built by the TMDB mapper. tmdb_id unique. |
 | cinemas | id, name, area, address | Invented Lagos cinemas. |
 | screens | id, cinema_id, name, rows, cols | One auditorium. |
 | seats | id, screen_id, row_label, seat_number, grid_row, grid_col, type | Type: standard or wheelchair. Unique (screen_id, row_label, seat_number). |
@@ -333,7 +335,7 @@ No sharding simulation, so all tables live in one database.
 | Auth | POST /auth/signup, /auth/login, /auth/refresh, /auth/logout, /auth/logout-all, GET /me, (/auth/google if D-4) |
 | Films (TMDB BFF) | GET /movies/now-playing, /movies/upcoming, /movies/search?q=, /movies/:id |
 | Showtimes | GET /movies/:id/showtimes?from=&days=, GET /cinemas, GET /cinemas/:id/showtimes |
-| Seat map | GET /showtimes/:id/seat-map (layout), GET /showtimes/:id/availability (live) |
+| Seat map | GET /showtimes/:id/seat-map (showtime summary + physical layout; availability added in Phase 4), GET /showtimes/:id/availability (live; Phase 4) |
 | Waiting room | POST /showtimes/:id/waiting-room/enter, GET /showtimes/:id/waiting-room/status |
 | Holds | POST /showtimes/:id/holds (seatId), DELETE /showtimes/:id/holds/:seatId |
 | Orders | POST /orders/checkout, GET /orders/:id, POST /orders/:id/cancel, GET /me/tickets |
@@ -394,8 +396,8 @@ README top section: one-line description, app GIF, download link, demo video lin
 | D. Design (owner, alongside 1 to 6) | App study, tokens, all screens in Figma, light and dark | Figma link with every screen in section 5 |
 | 1. Platform | Copy auth, rate limiter, errors, logging, pool, read/write routing. Users with role. | Copied tests pass in Matinee. |
 | 2. TMDB BFF | F2 | TMDB tests pass. |
-| 3. Catalogue | F3, seeds (300+ seat screen) | Seat map endpoint returns layout and availability. |
-| 4. Holds | F4 | Concurrency and constraint tests pass. |
+| 3. Catalogue | F3, seeds (300+ seat screen) | Seat map endpoint returns the layout with 300+ seats; showtime endpoints work. |
+| 4. Holds | F4, plus SHOW-4 and SHOW-5 (live seat availability and polling) | Concurrency and constraint tests pass. |
 | 5. Payments | F5 | Webhook, late-webhook, refund, and ledger tests pass. End-to-end test payment on the phone. |
 | 6. Traffic | F6 (waiting room, rate limits, overload guard, cache rules) | Waiting room tests pass. |
 | 7. Design system in code | Tokens in code, 12+ components, gallery, COMPONENTS.md | Gallery recording. |
@@ -434,7 +436,7 @@ Throughout: a LEARNING-LOG.md entry after each AI-assisted feature (explain-back
 | D-2 | Currency and price range | USD cents (Flutterwave test account works in USD). Seeded prices 600 to 1200 cents. README notes NGN/kobo for production. | Phase 3 |
 | D-3 | Cinemas | Invented names set in Lagos, no real chain branding | Phase 3 |
 | D-4 | Google sign-in | Include only if Rota's module copies across with little work. Otherwise email and password only. | Phase 1 |
-| D-5 | Live seat updates | Polling every 3 seconds against a cheap cached availability endpoint | Phase 3 |
+| D-5 | Live seat updates | Polling every 3 seconds against a cheap cached availability endpoint | Phase 4 |
 | D-6 | Service fee | `max(50, floor(subtotal Ã— 8 Ã· 100))` cents, settings in config | Phase 5 |
 | D-7 | Late webhook | Book if seats are still free, otherwise automatic refund (section 4.6) | Phase 5 |
 | D-8 | Load test target | Full test local, smoke run on Render | Phase 9 |
