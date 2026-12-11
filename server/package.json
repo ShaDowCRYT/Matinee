@@ -15,9 +15,11 @@
     "lint": "eslint src",
     "test": "vitest run",
     "db:migrate": "tsx scripts/migrate.ts",
+    "db:seed": "tsx scripts/seed-catalogue.ts",
     "admin:promote": "tsx scripts/promote-admin.ts",
     "auth:check": "tsx scripts/auth-check.ts",
-    "tmdb:check": "tsx scripts/tmdb-check.ts"
+    "tmdb:check": "tsx scripts/tmdb-check.ts",
+    "catalogue:check": "tsx scripts/catalogue-check.ts"
   },
   "keywords": [],
   "author": "",

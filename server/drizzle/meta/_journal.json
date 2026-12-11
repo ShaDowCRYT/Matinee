@@ -8,6 +8,13 @@
       "when": 1796753414294,
       "tag": "0000_users_refresh_tokens",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1796963427530,
+      "tag": "0001_phase_3_catalogue",
+      "breakpoints": true
     }
   ]
 }
