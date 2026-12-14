@@ -76,6 +76,29 @@ export function requireAuth(service: AuthService): RequestHandler {
   };
 }
 
+export function optionalAuth(service: AuthService): RequestHandler {
+  return async (req, _res, next) => {
+    try {
+      const userId = await verifyBearer(service, req);
+      if (userId === undefined) {
+        next();
+        return;
+      }
+
+      const user = await service.loadUserById(userId);
+      if (user === undefined) {
+        next();
+        return;
+      }
+
+      req.user = user;
+      continueWithReadRouting(req, _res, next, user);
+    } catch (error) {
+      next(error);
+    }
+  };
+}
+
 export function requireAdmin(service: AuthService): RequestHandler {
   const auth = requireAuth(service);
   return (req, res, next) => {

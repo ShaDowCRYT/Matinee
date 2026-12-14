@@ -1,0 +1,84 @@
+﻿# Full output of npm run holds:check (server), captured 2026-12-13.
+# Every UUID is shortened to its first 8 characters. No tokens or secrets are present.
+
+
+> matinee-server@1.0.0 holds:check
+> tsx scripts/holds-check.ts
+
+{"level":"info","message":"worker: on","time":"2026-12-13T10:40:05.140Z"}
+{"level":"info","message":"hold outcome","time":"2026-12-13T10:40:06.805Z","outcome":"OK","requestId":null,"userId":"5c006759","showtimeId":"d7ae8053","seatId":"c12a307a"}
+{"level":"info","message":"hold outcome","time":"2026-12-13T10:40:06.805Z","outcome":"TAKEN","requestId":null,"userId":"eb805bd3","showtimeId":"d7ae8053","seatId":"c12a307a"}
+{"level":"info","message":"hold outcome","time":"2026-12-13T10:40:06.806Z","outcome":"TAKEN","requestId":null,"userId":"fc8e1b00","showtimeId":"d7ae8053","seatId":"c12a307a"}
+{"level":"info","message":"hold outcome","time":"2026-12-13T10:40:06.806Z","outcome":"TAKEN","requestId":null,"userId":"9a531c84","showtimeId":"d7ae8053","seatId":"c12a307a"}
+{"level":"info","message":"hold outcome","time":"2026-12-13T10:40:06.806Z","outcome":"TAKEN","requestId":null,"userId":"1f65fd12","showtimeId":"d7ae8053","seatId":"c12a307a"}
+{"level":"info","message":"hold outcome","time":"2026-12-13T10:40:06.806Z","outcome":"TAKEN","requestId":null,"userId":"87704acc","showtimeId":"d7ae8053","seatId":"c12a307a"}
+{"level":"info","message":"hold outcome","time":"2026-12-13T10:40:06.806Z","outcome":"TAKEN","requestId":null,"userId":"983ff7fe","showtimeId":"d7ae8053","seatId":"c12a307a"}
+{"level":"info","message":"hold outcome","time":"2026-12-13T10:40:06.806Z","outcome":"TAKEN","requestId":null,"userId":"bc609650","showtimeId":"d7ae8053","seatId":"c12a307a"}
+{"level":"info","message":"hold outcome","time":"2026-12-13T10:40:06.806Z","outcome":"TAKEN","requestId":null,"userId":"fbc04e3d","showtimeId":"d7ae8053","seatId":"c12a307a"}
+{"level":"info","message":"hold outcome","time":"2026-12-13T10:40:06.806Z","outcome":"TAKEN","requestId":null,"userId":"572edc28","showtimeId":"d7ae8053","seatId":"c12a307a"}
+{"level":"info","message":"hold outcome","time":"2026-12-13T10:40:06.806Z","outcome":"TAKEN","requestId":null,"userId":"c7654f09","showtimeId":"d7ae8053","seatId":"c12a307a"}
+{"level":"info","message":"hold outcome","time":"2026-12-13T10:40:06.806Z","outcome":"TAKEN","requestId":null,"userId":"e38f11e8","showtimeId":"d7ae8053","seatId":"c12a307a"}
+{"level":"info","message":"hold outcome","time":"2026-12-13T10:40:06.806Z","outcome":"TAKEN","requestId":null,"userId":"edc1781f","showtimeId":"d7ae8053","seatId":"c12a307a"}
+{"level":"info","message":"hold outcome","time":"2026-12-13T10:40:06.806Z","outcome":"TAKEN","requestId":null,"userId":"0b9f29a1","showtimeId":"d7ae8053","seatId":"c12a307a"}
+{"level":"info","message":"hold outcome","time":"2026-12-13T10:40:06.806Z","outcome":"TAKEN","requestId":null,"userId":"e873fcab","showtimeId":"d7ae8053","seatId":"c12a307a"}
+{"level":"info","message":"hold outcome","time":"2026-12-13T10:40:06.806Z","outcome":"TAKEN","requestId":null,"userId":"6b74debe","showtimeId":"d7ae8053","seatId":"c12a307a"}
+{"level":"info","message":"hold outcome","time":"2026-12-13T10:40:06.806Z","outcome":"TAKEN","requestId":null,"userId":"a01f6005","showtimeId":"d7ae8053","seatId":"c12a307a"}
+{"level":"info","message":"hold outcome","time":"2026-12-13T10:40:06.806Z","outcome":"TAKEN","requestId":null,"userId":"8cd44c27","showtimeId":"d7ae8053","seatId":"c12a307a"}
+{"level":"info","message":"hold outcome","time":"2026-12-13T10:40:06.806Z","outcome":"TAKEN","requestId":null,"userId":"526d7879","showtimeId":"d7ae8053","seatId":"c12a307a"}
+{"level":"info","message":"hold outcome","time":"2026-12-13T10:40:06.806Z","outcome":"TAKEN","requestId":null,"userId":"d5a140bb","showtimeId":"d7ae8053","seatId":"c12a307a"}
+{"level":"info","message":"hold outcome","time":"2026-12-13T10:40:06.807Z","outcome":"TAKEN","requestId":null,"userId":"8b2eba8a","showtimeId":"d7ae8053","seatId":"c12a307a"}
+{"level":"info","message":"hold outcome","time":"2026-12-13T10:40:06.807Z","outcome":"TAKEN","requestId":null,"userId":"62a0a932","showtimeId":"d7ae8053","seatId":"c12a307a"}
+{"level":"info","message":"hold outcome","time":"2026-12-13T10:40:06.807Z","outcome":"TAKEN","requestId":null,"userId":"d606f306","showtimeId":"d7ae8053","seatId":"c12a307a"}
+{"level":"info","message":"hold outcome","time":"2026-12-13T10:40:06.807Z","outcome":"TAKEN","requestId":null,"userId":"fcdd478e","showtimeId":"d7ae8053","seatId":"c12a307a"}
+{"level":"info","message":"hold outcome","time":"2026-12-13T10:40:06.807Z","outcome":"TAKEN","requestId":null,"userId":"4aab2461","showtimeId":"d7ae8053","seatId":"c12a307a"}
+{"level":"info","message":"hold outcome","time":"2026-12-13T10:40:06.807Z","outcome":"TAKEN","requestId":null,"userId":"0e5e7637","showtimeId":"d7ae8053","seatId":"c12a307a"}
+{"level":"info","message":"hold outcome","time":"2026-12-13T10:40:06.807Z","outcome":"TAKEN","requestId":null,"userId":"603863cd","showtimeId":"d7ae8053","seatId":"c12a307a"}
+{"level":"info","message":"hold outcome","time":"2026-12-13T10:40:06.807Z","outcome":"TAKEN","requestId":null,"userId":"f4432e66","showtimeId":"d7ae8053","seatId":"c12a307a"}
+{"level":"info","message":"hold outcome","time":"2026-12-13T10:40:06.807Z","outcome":"TAKEN","requestId":null,"userId":"af5d8cd6","showtimeId":"d7ae8053","seatId":"c12a307a"}
+{"level":"info","message":"hold outcome","time":"2026-12-13T10:40:06.807Z","outcome":"TAKEN","requestId":null,"userId":"8bf93f0b","showtimeId":"d7ae8053","seatId":"c12a307a"}
+{"level":"info","message":"hold outcome","time":"2026-12-13T10:40:06.807Z","outcome":"TAKEN","requestId":null,"userId":"c47e06a5","showtimeId":"d7ae8053","seatId":"c12a307a"}
+{"level":"info","message":"hold outcome","time":"2026-12-13T10:40:06.807Z","outcome":"TAKEN","requestId":null,"userId":"a9a9f0ed","showtimeId":"d7ae8053","seatId":"c12a307a"}
+{"level":"info","message":"hold outcome","time":"2026-12-13T10:40:06.807Z","outcome":"TAKEN","requestId":null,"userId":"495086b4","showtimeId":"d7ae8053","seatId":"c12a307a"}
+{"level":"info","message":"hold outcome","time":"2026-12-13T10:40:06.807Z","outcome":"TAKEN","requestId":null,"userId":"a14ed6ac","showtimeId":"d7ae8053","seatId":"c12a307a"}
+{"level":"info","message":"hold outcome","time":"2026-12-13T10:40:06.807Z","outcome":"TAKEN","requestId":null,"userId":"d38aa3f7","showtimeId":"d7ae8053","seatId":"c12a307a"}
+{"level":"info","message":"hold outcome","time":"2026-12-13T10:40:06.807Z","outcome":"TAKEN","requestId":null,"userId":"e1f2fa16","showtimeId":"d7ae8053","seatId":"c12a307a"}
+{"level":"info","message":"hold outcome","time":"2026-12-13T10:40:06.807Z","outcome":"TAKEN","requestId":null,"userId":"8de5b233","showtimeId":"d7ae8053","seatId":"c12a307a"}
+{"level":"info","message":"hold outcome","time":"2026-12-13T10:40:06.808Z","outcome":"TAKEN","requestId":null,"userId":"4aa15b54","showtimeId":"d7ae8053","seatId":"c12a307a"}
+{"level":"info","message":"hold outcome","time":"2026-12-13T10:40:06.808Z","outcome":"TAKEN","requestId":null,"userId":"651a8de8","showtimeId":"d7ae8053","seatId":"c12a307a"}
+{"level":"info","message":"hold outcome","time":"2026-12-13T10:40:06.808Z","outcome":"TAKEN","requestId":null,"userId":"fa831054","showtimeId":"d7ae8053","seatId":"c12a307a"}
+{"level":"info","message":"hold outcome","time":"2026-12-13T10:40:06.808Z","outcome":"TAKEN","requestId":null,"userId":"d90b1f67","showtimeId":"d7ae8053","seatId":"c12a307a"}
+{"level":"info","message":"hold outcome","time":"2026-12-13T10:40:06.808Z","outcome":"TAKEN","requestId":null,"userId":"229690ec","showtimeId":"d7ae8053","seatId":"c12a307a"}
+{"level":"info","message":"hold outcome","time":"2026-12-13T10:40:06.808Z","outcome":"TAKEN","requestId":null,"userId":"c81bc773","showtimeId":"d7ae8053","seatId":"c12a307a"}
+{"level":"info","message":"hold outcome","time":"2026-12-13T10:40:06.808Z","outcome":"TAKEN","requestId":null,"userId":"2e78e562","showtimeId":"d7ae8053","seatId":"c12a307a"}
+{"level":"info","message":"hold outcome","time":"2026-12-13T10:40:06.808Z","outcome":"TAKEN","requestId":null,"userId":"bd3ff4dc","showtimeId":"d7ae8053","seatId":"c12a307a"}
+{"level":"info","message":"hold outcome","time":"2026-12-13T10:40:06.808Z","outcome":"TAKEN","requestId":null,"userId":"e3f89d0c","showtimeId":"d7ae8053","seatId":"c12a307a"}
+{"level":"info","message":"hold outcome","time":"2026-12-13T10:40:06.808Z","outcome":"TAKEN","requestId":null,"userId":"401a8561","showtimeId":"d7ae8053","seatId":"c12a307a"}
+{"level":"info","message":"hold outcome","time":"2026-12-13T10:40:06.808Z","outcome":"TAKEN","requestId":null,"userId":"82d6c875","showtimeId":"d7ae8053","seatId":"c12a307a"}
+{"level":"info","message":"hold outcome","time":"2026-12-13T10:40:06.808Z","outcome":"TAKEN","requestId":null,"userId":"f64daeda","showtimeId":"d7ae8053","seatId":"c12a307a"}
+{"level":"info","message":"hold outcome","time":"2026-12-13T10:40:06.810Z","outcome":"TAKEN","requestId":null,"userId":"db81746a","showtimeId":"d7ae8053","seatId":"c12a307a"}
+a) RACE same seat: winners=1 taken=49 total=50
+   winner=5c006759
+{"level":"info","message":"hold outcome","time":"2026-12-13T10:40:06.874Z","outcome":"OK","requestId":null,"userId":"de44dd0c","showtimeId":"d7ae8053","seatId":"6e864250"}
+{"level":"info","message":"hold outcome","time":"2026-12-13T10:40:06.874Z","outcome":"OK","requestId":null,"userId":"de44dd0c","showtimeId":"d7ae8053","seatId":"4daacf77"}
+{"level":"info","message":"hold outcome","time":"2026-12-13T10:40:06.874Z","outcome":"OK","requestId":null,"userId":"de44dd0c","showtimeId":"d7ae8053","seatId":"3326ff10"}
+{"level":"info","message":"hold outcome","time":"2026-12-13T10:40:06.874Z","outcome":"OK","requestId":null,"userId":"de44dd0c","showtimeId":"d7ae8053","seatId":"ad0bf64c"}
+{"level":"info","message":"hold outcome","time":"2026-12-13T10:40:06.874Z","outcome":"OK","requestId":null,"userId":"de44dd0c","showtimeId":"d7ae8053","seatId":"651df3ba"}
+{"level":"info","message":"hold outcome","time":"2026-12-13T10:40:06.874Z","outcome":"OK","requestId":null,"userId":"de44dd0c","showtimeId":"d7ae8053","seatId":"a76f670e"}
+{"level":"info","message":"hold outcome","time":"2026-12-13T10:40:06.875Z","outcome":"OK","requestId":null,"userId":"de44dd0c","showtimeId":"d7ae8053","seatId":"f3897204"}
+{"level":"info","message":"hold outcome","time":"2026-12-13T10:40:06.875Z","outcome":"OK","requestId":null,"userId":"de44dd0c","showtimeId":"d7ae8053","seatId":"b8019c7d"}
+{"level":"info","message":"hold outcome","time":"2026-12-13T10:40:06.875Z","outcome":"HOLD_LIMIT","requestId":null,"userId":"de44dd0c","showtimeId":"d7ae8053","seatId":"12a4afda"}
+b) LIMIT RACE one user 9 seats: ok=8 hold_limit=1
+{"level":"info","message":"hold outcome","time":"2026-12-13T10:40:06.929Z","outcome":"OK","requestId":null,"userId":"1910583d","showtimeId":"d7ae8053","seatId":"e1a40199"}
+{"level":"info","message":"hold outcome","time":"2026-12-13T10:40:08.042Z","outcome":"ALREADY_YOURS","requestId":null,"userId":"1910583d","showtimeId":"d7ae8053","seatId":"e1a40199"}
+c) REHOLD owner: firstStatus=201 secondStatus=200 ttlBeforeMs=599999 ttlAfterMs=598885 ttlReset=false
+{"level":"info","message":"hold outcome","time":"2026-12-13T10:40:08.140Z","outcome":"OK","requestId":null,"userId":"089c397c","showtimeId":"d7ae8053","seatId":"c2e0a9d4"}
+{"level":"info","message":"hold outcome","time":"2026-12-13T10:40:08.142Z","outcome":"NOT_OWNER","requestId":null,"userId":"129e8ebc","showtimeId":"d7ae8053","seatId":"c2e0a9d4"}
+d) RELEASE other user: code=HOLD_NOT_FOUND keyStillExists=true
+{"level":"info","message":"hold outcome","time":"2026-12-13T10:40:08.186Z","outcome":"OK","requestId":null,"userId":"3ff14374","showtimeId":"d7ae8053","seatId":"b071f5c9"}
+e) TTL: pttlMs=599998 (about 600000ms)
+f) UNIQUE SAFETY NET: code=23505 constraint=bookings_showtime_seat_unique
+{"level":"info","message":"hold outcome","time":"2026-12-13T10:40:08.277Z","outcome":"OK","requestId":null,"userId":"d7c3c505","showtimeId":"d7ae8053","seatId":"5ecc285a"}
+g) AVAILABILITY: soldCount=1 heldCount=12 myHolds=1 pollAfterMs=3000
+   includesSold=true includesMyHold=true
+h) WRONG SCREEN seat: code=SEAT_NOT_FOUND
+cleanup: users=57 redisKeys=19 bookings=1

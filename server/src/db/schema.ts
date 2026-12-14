@@ -157,3 +157,30 @@ export const showtimes = pgTable(
     check("showtimes_price_cents_positive_check", sql`${table.priceCents} > 0`),
   ],
 );
+
+export const bookings = pgTable(
+  "bookings",
+  {
+    id: uuid("id")
+      .primaryKey()
+      .default(sql`gen_random_uuid()`),
+    orderId: uuid("order_id").notNull(),
+    showtimeId: uuid("showtime_id")
+      .notNull()
+      .references(() => showtimes.id, { onDelete: "cascade" }),
+    seatId: uuid("seat_id")
+      .notNull()
+      .references(() => seats.id, { onDelete: "cascade" }),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (table) => [
+    unique("bookings_showtime_seat_unique").on(table.showtimeId, table.seatId),
+    index("bookings_showtime_id_idx").on(table.showtimeId),
+    index("bookings_user_id_created_at_idx").on(table.userId, table.createdAt.desc()),
+  ],
+);
