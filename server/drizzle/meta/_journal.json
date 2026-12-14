@@ -15,6 +15,13 @@
       "when": 1796963427530,
       "tag": "0001_phase_3_catalogue",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1797037560998,
+      "tag": "0002_phase_4_bookings",
+      "breakpoints": true
     }
   ]
 }
