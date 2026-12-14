@@ -34,3 +34,13 @@ Built three cinemas with six screens, including a large 352-seat screen with whe
 Implemented Redis caching with PostgreSQL fallback when caching fails. Live seat availability is deferred to Phase 4.
 
 In short: Matinee now has cinemas, seats, and showtimes that users can browse.
+
+## 2026-12-14: Phase 4, holds
+
+Phase 4 implemented atomic seat reservations, owner-checked hold releases, an 8-seat limit, and database-level duplicate booking protection.
+
+Built a near-real-time seat availability endpoint with a 3-second polling interval, Redis-based holds, and sold-seat priority over held seats.
+
+Added comprehensive logging, race-condition protection, documentation, and proof files. All 12 verification checks passed, with 115 server tests and 8 app tests passing.
+
+In short: Matinee can now temporarily reserve seats, prevent two users from holding the same seat, and display updated seat availability. Phase 4 is complete but not yet committed.

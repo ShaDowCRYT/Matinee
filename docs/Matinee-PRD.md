@@ -128,7 +128,9 @@ Phase 3 checklist: SHOW-1 to SHOW-3 are built in Phase 3. The Phase 3 seat-map e
 | HOLD-4 | A seat already sold (row in `bookings`) cannot be held. | Test. |
 | HOLD-5 | Database safety net: unique constraint on `bookings (showtime_id, seat_id)`. Even a bug in Redis logic cannot create a double booking. | Test with real Postgres: second insert fails with the unique violation (real `error.cause` shape). |
 | HOLD-6 | Holding requires an active waiting-room admission for that showtime (F6). | Test: hold without admission returns 403 with code `NOT_ADMITTED`. |
-| HOLD-7 | Background job "hold expiry cleanup": marks `pending_payment` orders past `hold_expires_at` as `expired` and removes any leftover hold keys they own. Runs as a delayed job per order plus a repeatable sweep. | Test with a fake clock. |
+| HOLD-7 | (Phase 5) Background job "hold expiry cleanup": marks `pending_payment` orders past `hold_expires_at` as `expired` and removes any leftover hold keys they own. Runs as a delayed job per order plus a repeatable sweep. | Test with a fake clock. |
+
+Phase 4 checklist: HOLD-1 to HOLD-6 are built in Phase 4, together with SHOW-4 and SHOW-5. HOLD-7 (hold expiry cleanup) moves to Phase 5, because it marks `pending_payment` orders and the `orders` table is created in Phase 5. Until then, the Redis hold keys expire on their own through their 10-minute TTL.
 
 ## F5. Checkout, payment, tickets, refunds
 
@@ -324,6 +326,8 @@ No sharding simulation, so all tables live in one database.
 | ledger_entries | id, order_id, type, amount_cents, currency, provider_ref, created_at | Type: charge or refund. Append-only via database trigger. |
 | webhook_events | event_id, provider, payload, received_at, processed_at | Unique event_id. |
 
+**Bookings foreign-key note:** `bookings.order_id` is `NOT NULL` but has no foreign key to `orders` in Phase 4, because the `orders` table is created in Phase 5. The FK to `orders` is added in Phase 5 when that table exists. The `showtime_id` and `seat_id` foreign keys and the unique constraint on `(showtime_id, seat_id)` are present now and are what protect against double booking.
+
 **Redis keys (not tables):** `hold:{showtimeId}:{seatId}` â†’ userId (TTL 600 s). `wr:active:{showtimeId}` and `wr:queue:{showtimeId}` (sorted sets). `ryow:{userId}`. `tmdb:*` (fresh and stale copies). `seatmap:layout:{screenId}`, `seatmap:sold:{showtimeId}`. Rate-limit keys.
 
 # 9. API Surface and Testing
@@ -397,8 +401,8 @@ README top section: one-line description, app GIF, download link, demo video lin
 | 1. Platform | Copy auth, rate limiter, errors, logging, pool, read/write routing. Users with role. | Copied tests pass in Matinee. |
 | 2. TMDB BFF | F2 | TMDB tests pass. |
 | 3. Catalogue | F3, seeds (300+ seat screen) | Seat map endpoint returns the layout with 300+ seats; showtime endpoints work. |
-| 4. Holds | F4, plus SHOW-4 and SHOW-5 (live seat availability and polling) | Concurrency and constraint tests pass. |
-| 5. Payments | F5 | Webhook, late-webhook, refund, and ledger tests pass. End-to-end test payment on the phone. |
+| 4. Holds | F4 HOLD-1 to HOLD-6, plus SHOW-4 and SHOW-5 (live seat availability and polling). HOLD-7 (hold expiry cleanup) is deferred to Phase 5. | Concurrency and constraint tests pass. Live availability merges sold, held, and own holds. |
+| 5. Payments | F5, plus HOLD-7 (hold expiry cleanup of `pending_payment` orders) | Webhook, late-webhook, refund, and ledger tests pass. End-to-end test payment on the phone. |
 | 6. Traffic | F6 (waiting room, rate limits, overload guard, cache rules) | Waiting room tests pass. |
 | 7. Design system in code | Tokens in code, 12+ components, gallery, COMPONENTS.md | Gallery recording. |
 | 8. Screens and polish | Section 5 screens, F7 | Full booking on the phone. Accessibility checks. |
