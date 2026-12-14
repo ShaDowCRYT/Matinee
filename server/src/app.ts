@@ -17,9 +17,10 @@ export interface AppDependencies {
   authRouter?: Router;
   moviesRouter?: Router;
   catalogueRouter?: Router;
+  holdsRouter?: Router;
 }
 
-type RequestWithUser = Request & { user?: { id?: string } };
+type RequestWithUser = Request & { user?: { id?: string }; requestId?: string };
 
 async function runCheck(
   name: "database" | "redis",
@@ -46,6 +47,8 @@ export function createApp(deps: AppDependencies): Express {
 
   app.use((req, res, next) => {
     const requestId = randomUUID();
+    (req as RequestWithUser).requestId = requestId;
+    res.setHeader("x-request-id", requestId);
     const startedAt = Date.now();
 
     res.on("finish", () => {
@@ -91,6 +94,9 @@ export function createApp(deps: AppDependencies): Express {
   }
   if (deps.catalogueRouter) {
     app.use(deps.catalogueRouter);
+  }
+  if (deps.holdsRouter) {
+    app.use(deps.holdsRouter);
   }
 
   app.use((_req, res) => {

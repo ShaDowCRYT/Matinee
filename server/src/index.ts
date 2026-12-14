@@ -19,6 +19,11 @@ import { createMoviesService } from "./modules/movies/service.js";
 import { createCatalogueRepository } from "./modules/catalogue/repository.js";
 import { createCatalogueRouter } from "./modules/catalogue/routes.js";
 import { createCatalogueService } from "./modules/catalogue/service.js";
+import { createAllowAllAdmissionChecker } from "./modules/holds/admission.js";
+import { createHoldsRepository } from "./modules/holds/repository.js";
+import { createHoldsRouter } from "./modules/holds/routes.js";
+import { createHoldsService } from "./modules/holds/service.js";
+import { createHoldStore } from "./modules/holds/store.js";
 
 initSentry({ dsn: env.SENTRY_DSN, environment: env.NODE_ENV });
 
@@ -58,6 +63,21 @@ const catalogueService = createCatalogueService({
   cacheStore,
 });
 
+const holdsService = createHoldsService({
+  repository: createHoldsRepository(getDatabase(), getDatabase()),
+  store: createHoldStore({
+    redis: {
+      eval: createRedisAdapter(redis).eval,
+      mget: (keys: string[]) => redis.mget(keys),
+      pttl: (key: string) => redis.pttl(key),
+    },
+    ttlSeconds: env.HOLD_TTL_SECONDS,
+    maxSeatsPerShowtime: env.HOLD_MAX_SEATS_PER_SHOWTIME,
+  }),
+  admission: createAllowAllAdmissionChecker(),
+  cacheStore,
+});
+
 const app = createApp({
   checkDatabase,
   checkRedis: () => checkRedis(env.REDIS_URL),
@@ -65,6 +85,7 @@ const app = createApp({
   authRouter: createAuthRouter(authService, createRedisFixedWindowLimiter(createRedisAdapter(redis))),
   moviesRouter: createMoviesRouter(createMoviesService(tmdbService)),
   catalogueRouter: createCatalogueRouter(catalogueService),
+  holdsRouter: createHoldsRouter(holdsService, authService),
 });
 
 const server = app.listen(env.PORT, "0.0.0.0", () => {

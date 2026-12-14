@@ -119,6 +119,14 @@ export const envSchema = z.object({
   ),
   TMDB_REGION: z.preprocess(emptyToUndefined, z.string().trim().min(2).default("NG")),
   TMDB_LANGUAGE: z.preprocess(emptyToUndefined, z.string().trim().min(2).default("en-US")),
+  HOLD_TTL_SECONDS: z.preprocess(
+    emptyToUndefined,
+    z.coerce.number().int().min(60).max(3600).default(600),
+  ),
+  HOLD_MAX_SEATS_PER_SHOWTIME: z.preprocess(
+    emptyToUndefined,
+    z.coerce.number().int().min(1).max(20).default(8),
+  ),
 });
 
 export type Environment = z.infer<typeof envSchema>;
