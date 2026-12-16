@@ -7,6 +7,7 @@ export type HoldResult =
   | { status: "HOLD_LIMIT" };
 
 export type ReleaseResult = "RELEASED" | "NOT_OWNER";
+export type RefreshResult = "REFRESHED" | "NOT_OWNER";
 
 export interface HoldStoreRedis extends RedisLike {
   mget(keys: string[]): Promise<(string | null)[]>;
@@ -78,6 +79,26 @@ redis.call("SREM", userSetKey, seatId)
 return "RELEASED"
 `;
 
+const REFRESH_SCRIPT = `
+local userId = ARGV[1]
+local ttl = tonumber(ARGV[2])
+local userSetKey = KEYS[1]
+local count = tonumber(ARGV[3])
+
+for i = 1, count do
+  if redis.call("GET", KEYS[i + 1]) ~= userId then
+    return "NOT_OWNER"
+  end
+end
+
+for i = 1, count do
+  redis.call("EXPIRE", KEYS[i + 1], ttl)
+  redis.call("SADD", userSetKey, ARGV[i + 3])
+end
+redis.call("EXPIRE", userSetKey, ttl)
+return "REFRESHED"
+`;
+
 function holdKey(showtimeId: string, seatId: string): string {
   return `hold:${showtimeId}:${seatId}`;
 }
@@ -124,6 +145,28 @@ export function createHoldStore(options: HoldStoreOptions) {
         [userId, seatId],
       );
       return result === "RELEASED" ? "RELEASED" : "NOT_OWNER";
+    },
+
+    async refresh(
+      showtimeId: string,
+      seatIds: readonly string[],
+      userId: string,
+    ): Promise<RefreshResult> {
+      if (seatIds.length === 0) {
+        return "NOT_OWNER";
+      }
+
+      const keys = [
+        userSetKey(userId, showtimeId),
+        ...seatIds.map((seatId) => holdKey(showtimeId, seatId)),
+      ];
+      const result = await redis.eval(REFRESH_SCRIPT, keys, [
+        userId,
+        ttlSeconds,
+        seatIds.length,
+        ...seatIds,
+      ]);
+      return result === "REFRESHED" ? "REFRESHED" : "NOT_OWNER";
     },
 
     async readHoldUserIds(

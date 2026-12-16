@@ -25,7 +25,11 @@ export function errorHandler(
     for (const [name, value] of Object.entries(error.headers)) {
       res.setHeader(name, value);
     }
-    res.status(error.status).json({ error: error.message, code: error.code });
+    const body: Record<string, unknown> = { error: error.message, code: error.code };
+    if (error.details !== undefined) {
+      body.details = error.details;
+    }
+    res.status(error.status).json(body);
     return;
   }
 
