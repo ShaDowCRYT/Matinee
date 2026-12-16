@@ -1,4 +1,4 @@
-﻿// Copied from rota: server/src/middleware/rateLimit.ts (9eb0544). Changes: kept Redis fixed-window limiter and signup/login limits only; fail-closed 503 code. Rota's ioredis adapter moved from index.ts to lib/redis.ts.
+﻿// Copied from rota: server/src/middleware/rateLimit.ts (9eb0544). Changes: Redis fixed-window limiter, signup/login limits, and fail-closed webhook limit; Rota's ioredis adapter moved from index.ts to lib/redis.ts.
 import { createHash } from "node:crypto";
 
 import type { Request, RequestHandler } from "express";
@@ -102,6 +102,14 @@ export function loginEmailRateLimit(limiter: RateLimiter): RequestHandler {
     limit: 5,
     windowSeconds: 900,
     key: (req) => `rl:login:email:${emailRateKey(bodyEmail(req))}`,
+  });
+}
+
+export function webhookRateLimit(limiter: RateLimiter): RequestHandler {
+  return rateLimit(limiter, {
+    limit: 120,
+    windowSeconds: 900,
+    key: (req) => `rl:webhook:ip:${requestIp(req)}`,
   });
 }
 

@@ -1,4 +1,4 @@
-// Copied from rota: server/src/app.ts (9eb0544). Changes: Phase 1 adds auth router wiring; health checks Postgres and Redis through injected checks.
+// Copied from rota: server/src/app.ts (9eb0544). Changes: Phase 1 adds auth router wiring and health checks; Phase 5a adds webhook and orders router wiring.
 import { randomUUID } from "node:crypto";
 
 import express, { type Express, type Request, type Router } from "express";
@@ -18,6 +18,8 @@ export interface AppDependencies {
   moviesRouter?: Router;
   catalogueRouter?: Router;
   holdsRouter?: Router;
+  ordersRouter?: Router;
+  paymentsWebhookRouter?: Router;
 }
 
 type RequestWithUser = Request & { user?: { id?: string }; requestId?: string };
@@ -41,6 +43,10 @@ export function createApp(deps: AppDependencies): Express {
   app.disable("x-powered-by");
   if (deps.trustProxyHops > 0) {
     app.set("trust proxy", deps.trustProxyHops);
+  }
+
+  if (deps.paymentsWebhookRouter) {
+    app.use("/webhooks/flutterwave", deps.paymentsWebhookRouter);
   }
 
   app.use(express.json({ limit: "10kb" }));
@@ -97,6 +103,9 @@ export function createApp(deps: AppDependencies): Express {
   }
   if (deps.holdsRouter) {
     app.use(deps.holdsRouter);
+  }
+  if (deps.ordersRouter) {
+    app.use(deps.ordersRouter);
   }
 
   app.use((_req, res) => {

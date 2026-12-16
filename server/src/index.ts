@@ -1,4 +1,4 @@
-// Copied from rota: server/src/index.ts (9eb0544). Changes: Phase 1 wires auth routes with Redis rate limiter and DB-backed auth service.
+// Copied from rota: server/src/index.ts (9eb0544). Changes: Phase 1 wires auth and rate limiter; Phase 4 adds TMDB/holds; Phase 5a adds orders, webhook queue, worker, and Flutterwave wiring.
 import { createApp } from "./app.js";
 import { env } from "./config/env.js";
 import { checkDatabase, closePool, getDatabase, getReadDatabase } from "./db/pool.js";
@@ -24,6 +24,17 @@ import { createHoldsRepository } from "./modules/holds/repository.js";
 import { createHoldsRouter } from "./modules/holds/routes.js";
 import { createHoldsService } from "./modules/holds/service.js";
 import { createHoldStore } from "./modules/holds/store.js";
+import { createIdempotencyRepository } from "./modules/orders/idempotencyRepository.js";
+import { createOrdersRepository } from "./modules/orders/repository.js";
+import { createOrdersRouter } from "./modules/orders/routes.js";
+import { createOrdersService } from "./modules/orders/service.js";
+import { createFlutterwaveProvider } from "./providers/payments/flutterwave.js";
+import { createPaymentQueue, createPaymentWorker } from "./jobs/paymentsQueue.js";
+import { createPaymentQueueAdapter } from "./jobs/paymentsQueueAdapter.js";
+import { createPaymentRepository } from "./modules/payments/repository.js";
+import { createPaymentsService } from "./modules/payments/service.js";
+import { createPaymentsWebhookRouter } from "./modules/payments/webhook.js";
+import { createPaymentsWebhookWorker } from "./modules/payments/worker.js";
 
 initSentry({ dsn: env.SENTRY_DSN, environment: env.NODE_ENV });
 
@@ -63,29 +74,92 @@ const catalogueService = createCatalogueService({
   cacheStore,
 });
 
+const redisAdapter = createRedisAdapter(redis);
+const holdStore = createHoldStore({
+  redis: {
+    eval: redisAdapter.eval,
+    mget: (keys: string[]) => redis.mget(keys),
+    pttl: (key: string) => redis.pttl(key),
+  },
+  ttlSeconds: env.HOLD_TTL_SECONDS,
+  maxSeatsPerShowtime: env.HOLD_MAX_SEATS_PER_SHOWTIME,
+});
+
 const holdsService = createHoldsService({
   repository: createHoldsRepository(getDatabase(), getDatabase()),
-  store: createHoldStore({
-    redis: {
-      eval: createRedisAdapter(redis).eval,
-      mget: (keys: string[]) => redis.mget(keys),
-      pttl: (key: string) => redis.pttl(key),
-    },
-    ttlSeconds: env.HOLD_TTL_SECONDS,
-    maxSeatsPerShowtime: env.HOLD_MAX_SEATS_PER_SHOWTIME,
-  }),
+  store: holdStore,
   admission: createAllowAllAdmissionChecker(),
   cacheStore,
 });
+
+const paymentProvider =
+  env.FLUTTERWAVE_SECRET_KEY !== undefined && env.FLUTTERWAVE_SECRET_HASH !== undefined
+    ? createFlutterwaveProvider({
+        secretKey: env.FLUTTERWAVE_SECRET_KEY,
+        secretHash: env.FLUTTERWAVE_SECRET_HASH,
+      })
+    : undefined;
+
+const ordersService = createOrdersService({
+  db: getDatabase(),
+  repository: createOrdersRepository(getDatabase()),
+  idempotencyRepository: createIdempotencyRepository(),
+  holdStore,
+  provider: paymentProvider,
+  publicApiUrl: env.PUBLIC_API_URL,
+  holdTtlSeconds: env.HOLD_TTL_SECONDS,
+  currency: "USD",
+  serviceFeePercent: env.SERVICE_FEE_PERCENT,
+  serviceFeeMinCents: env.SERVICE_FEE_MIN_CENTS,
+});
+
+const paymentRepository = createPaymentRepository(getDatabase());
+const paymentQueueRuntime =
+  paymentProvider !== undefined
+    ? createPaymentQueue({ redisUrl: env.REDIS_URL })
+    : undefined;
+const paymentQueue =
+  paymentQueueRuntime !== undefined
+    ? createPaymentQueueAdapter(paymentQueueRuntime)
+    : undefined;
+const paymentsService =
+  paymentProvider !== undefined && paymentQueue !== undefined
+    ? createPaymentsService({
+        provider: paymentProvider,
+        queue: paymentQueue,
+        repository: paymentRepository,
+      })
+    : undefined;
+const paymentsWebhookRouter =
+  paymentsService !== undefined
+    ? createPaymentsWebhookRouter({
+        service: paymentsService,
+        limiter: createRedisFixedWindowLimiter(redisAdapter),
+      })
+    : undefined;
+const paymentWorkerRuntime =
+  paymentProvider !== undefined && env.RUN_WORKER
+    ? createPaymentWorker(
+        { redisUrl: env.REDIS_URL },
+        createPaymentsWebhookWorker({
+          provider: paymentProvider,
+          repository: paymentRepository,
+          holdStore,
+          cacheStore,
+        }),
+      )
+    : undefined;
 
 const app = createApp({
   checkDatabase,
   checkRedis: () => checkRedis(env.REDIS_URL),
   trustProxyHops: env.TRUST_PROXY_HOPS,
-  authRouter: createAuthRouter(authService, createRedisFixedWindowLimiter(createRedisAdapter(redis))),
+  authRouter: createAuthRouter(authService, createRedisFixedWindowLimiter(redisAdapter)),
   moviesRouter: createMoviesRouter(createMoviesService(tmdbService)),
   catalogueRouter: createCatalogueRouter(catalogueService),
   holdsRouter: createHoldsRouter(holdsService, authService),
+  ordersRouter: createOrdersRouter(ordersService, authService),
+  paymentsWebhookRouter,
 });
 
 const server = app.listen(env.PORT, "0.0.0.0", () => {
@@ -109,6 +183,28 @@ async function shutdown(signal: NodeJS.Signals): Promise<void> {
     });
   } catch (error) {
     logger.error("failed to close http server", {
+      error: getErrorMessage(error),
+    });
+    exitCode = 1;
+  }
+
+  try {
+    if (paymentWorkerRuntime !== undefined) {
+      await paymentWorkerRuntime.close();
+    }
+  } catch (error) {
+    logger.error("failed to close payment worker", {
+      error: getErrorMessage(error),
+    });
+    exitCode = 1;
+  }
+
+  try {
+    if (paymentQueueRuntime !== undefined) {
+      await paymentQueueRuntime.close();
+    }
+  } catch (error) {
+    logger.error("failed to close payment queue", {
       error: getErrorMessage(error),
     });
     exitCode = 1;
