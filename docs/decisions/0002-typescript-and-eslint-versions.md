@@ -43,4 +43,12 @@ Copied and adapted (Rota-only code removed): `server/src/lib/{password,password.
 
 - `server/src/lib/cache.ts` copied from Rota and reduced to a minimal fail-open Redis JSON cache helper for TMDB (Rota domain-specific cache removed). Matches decisions 0037 (fail-open cache) and 0010.
 
+## Phase 5a copied files (9eb0544)
+
+- Payment adapter files copied and adapted: `server/src/providers/payments/{types,flutterwave,fake}.ts` and their tests. Matinee sends cents into the adapter, uses the order UUID as `tx_ref`, and supports the real modern and legacy Flutterwave webhook shapes.
+- Queue files copied and adapted: `server/src/jobs/{paymentsQueue,paymentsQueueAdapter}.ts` and `paymentsQueueAdapter.test.ts`. Rota's maintenance queue and `teamId` data were removed; every attempt is logged.
+- Idempotency files copied and adapted: `server/src/modules/orders/{idempotency,idempotencyRepository}.ts` and their tests. Matinee uses stable `409` codes and the checkout request shape instead of teams, plans, and Rota `422` responses.
+- Webhook files copied and adapted: `server/src/modules/payments/{paymentApply,webhook,worker}.ts` and `{webhook,worker}.test.ts`. Rota teams, shards, plans, subscriptions, notifications, and 500 responses were removed; Matinee uses orders, owner-checked hold release, cache invalidation, and 503 codes.
+- Copied headers in `app.ts`, `index.ts`, `configuration-free-imports.test.ts`, and `middleware/rateLimit.ts` were updated to record these adaptations.
+
 

@@ -1,4 +1,4 @@
-// Copied from rota: server/src/configuration-free-imports.test.ts (9eb0544). Changes: Phase 0 module set and settings only.
+// Copied from rota: server/src/configuration-free-imports.test.ts (9eb0544). Changes: Phase 0 module set, Phase 4 settings, and Phase 5a orders/payments modules.
 import { dirname, join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
@@ -15,6 +15,12 @@ const settings = [
   "PUBLIC_API_URL",
   "CACHE_ENABLED",
   "RUN_WORKER",
+  "HOLD_TTL_SECONDS",
+  "HOLD_MAX_SEATS_PER_SHOWTIME",
+  "SERVICE_FEE_PERCENT",
+  "SERVICE_FEE_MIN_CENTS",
+  "FLUTTERWAVE_SECRET_KEY",
+  "FLUTTERWAVE_SECRET_HASH",
 ] as const;
 
 const saved = new Map<string, string | undefined>();
@@ -28,6 +34,27 @@ const modules = [
   "lib/sentry.ts",
   "middleware/errorHandler.ts",
   "db/client.ts",
+  "modules/orders/pricing.ts",
+  "modules/orders/schema.ts",
+  "modules/orders/types.ts",
+  "modules/orders/idempotency.ts",
+  "modules/orders/idempotencyRepository.ts",
+  "modules/orders/repository.ts",
+  "modules/orders/state.ts",
+  "modules/orders/service.ts",
+  "modules/orders/routes.ts",
+  "modules/payments/schema.ts",
+  "modules/payments/types.ts",
+  "modules/payments/repository.ts",
+  "modules/payments/paymentApply.ts",
+  "modules/payments/service.ts",
+  "modules/payments/webhook.ts",
+  "modules/payments/worker.ts",
+  "jobs/paymentsQueue.ts",
+  "jobs/paymentsQueueAdapter.ts",
+  "providers/payments/types.ts",
+  "providers/payments/flutterwave.ts",
+  "providers/payments/fake.ts",
 ].map((file) => join(srcRoot, file));
 
 describe("configuration-free imports", () => {

@@ -127,6 +127,16 @@ export const envSchema = z.object({
     emptyToUndefined,
     z.coerce.number().int().min(1).max(20).default(8),
   ),
+  SERVICE_FEE_PERCENT: z.preprocess(
+    emptyToUndefined,
+    z.coerce.number().int().min(0).max(100).default(8),
+  ),
+  SERVICE_FEE_MIN_CENTS: z.preprocess(
+    emptyToUndefined,
+    z.coerce.number().int().min(0).max(100_000).default(50),
+  ),
+  FLUTTERWAVE_SECRET_KEY: z.preprocess(emptyToUndefined, z.string().trim().min(1).optional()),
+  FLUTTERWAVE_SECRET_HASH: z.preprocess(emptyToUndefined, z.string().trim().min(1).optional()),
 });
 
 export type Environment = z.infer<typeof envSchema>;
@@ -171,6 +181,21 @@ export function parseEnvironment(values: NodeJS.ProcessEnv): Environment {
   if (env.NODE_ENV === "production" && env.TMDB_API_READ_TOKEN === undefined) {
     throw new EnvironmentError(
       "Invalid environment configuration:\nTMDB_API_READ_TOKEN is required in production",
+    );
+  }
+  if (env.NODE_ENV === "production" && env.PUBLIC_API_URL === undefined) {
+    throw new EnvironmentError(
+      "Invalid environment configuration:\nPUBLIC_API_URL is required in production",
+    );
+  }
+  if (env.NODE_ENV === "production" && env.FLUTTERWAVE_SECRET_KEY === undefined) {
+    throw new EnvironmentError(
+      "Invalid environment configuration:\nFLUTTERWAVE_SECRET_KEY is required in production",
+    );
+  }
+  if (env.NODE_ENV === "production" && env.FLUTTERWAVE_SECRET_HASH === undefined) {
+    throw new EnvironmentError(
+      "Invalid environment configuration:\nFLUTTERWAVE_SECRET_HASH is required in production",
     );
   }
 

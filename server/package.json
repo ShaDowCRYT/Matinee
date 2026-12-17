@@ -20,7 +20,8 @@
     "auth:check": "tsx scripts/auth-check.ts",
     "tmdb:check": "tsx scripts/tmdb-check.ts",
     "catalogue:check": "tsx scripts/catalogue-check.ts",
-    "holds:check": "tsx scripts/holds-check.ts"
+    "holds:check": "tsx scripts/holds-check.ts",
+    "checkout:check": "tsx scripts/checkout-check.ts"
   },
   "keywords": [],
   "author": "",
@@ -28,6 +29,7 @@
   "dependencies": {
     "@node-rs/argon2": "^2.2.2",
     "@sentry/node": "11.12.0",
+    "bullmq": "^6.7.14",
     "dotenv": "18.0.10",
     "drizzle-orm": "0.45.4",
     "express": "5.3.0",

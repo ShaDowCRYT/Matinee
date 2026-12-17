@@ -1,0 +1,40 @@
+﻿mode=start
+user=de2e37f1... email=proof+checkout+fcebbb9d-16ad-4ec8-bebe-c955db5c8301@example.com
+showtime=2cea707d... startsAt=2026-12-16T10:00:00.000Z
+seats=N21(c12a307a...),N22(3326ff10...)
+orderId=c25dbba7-ee54-4743-8685-b3e5f45ebbf6
+totalCents=1296
+serviceFeeCents=96
+subtotalCents=1200
+holdExpiresAt=2026-12-16T08:04:42.580Z
+checkoutUrl=https://checkout-v2.dev-flutterwave.com/v3/hosted/pay/<redacted>
+next=Opened checkoutUrl in browser; paid with Flutterwave test card (Mastercard 5531886652142950, 09/32, CVV 564, PIN 3310, OTP 12345). Return page showed tx_ref and transaction_id.
+
+mode=finish
+wrongHashStatus=401
+webhookStatus=200
+order=c25dbba7... status=paid polled=paid
+bookings=N22,N21
+ledgerCount=1
+ledger type=charge amountCents=1296 providerRef=106765... idempotencyRef=c25dbba7-ee54-4743-8685-b3e5f45ebbf6:charge
+holdsGone=true
+soldSeatCountForShowtime=2
+replayWebhookStatus=200
+ledgerCountAfterReplay=1
+
+## Ledger append-only proof (local Docker)
+Target row: order c25dbba7... (charge ledger row from checkout proof)
+
+UPDATE attempt (safeDatabaseError):
+update_code: P0001
+update_constraint: null
+update_table: null
+update_column: null
+
+DELETE attempt (safeDatabaseError):
+delete_code: P0001
+delete_constraint: null
+delete_table: null
+delete_column: null
+
+Both failed (trigger raised exception; ledger_entries is append-only).

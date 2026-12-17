@@ -17,19 +17,31 @@ export class HttpError extends Error {
   readonly status: number;
   readonly code: string;
   readonly headers: Readonly<Record<string, string>>;
+  readonly details?: unknown;
 
   constructor(
     status: number,
     message: string,
     codeOrHeaders?: string | Record<string, string>,
-    headers: Record<string, string> = {},
+    optionsOrHeaders: Record<string, string> | { headers?: Record<string, string>; details?: unknown } = {},
   ) {
     super(message);
     this.name = "HttpError";
     this.status = status;
     if (typeof codeOrHeaders === "string") {
       this.code = codeOrHeaders;
-      this.headers = headers;
+      const maybe = optionsOrHeaders as { headers?: Record<string, string>; details?: unknown };
+      if (
+        maybe &&
+        typeof maybe === "object" &&
+        !Array.isArray(maybe) &&
+        ("headers" in maybe || "details" in maybe)
+      ) {
+        this.headers = maybe.headers ?? {};
+        this.details = maybe.details;
+      } else {
+        this.headers = (optionsOrHeaders as Record<string, string>) ?? {};
+      }
     } else {
       this.code = DEFAULT_CODES[status] ?? "ERROR";
       this.headers = codeOrHeaders ?? {};

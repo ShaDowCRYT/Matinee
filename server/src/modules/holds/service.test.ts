@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 
 import { createHoldsService } from "./service.js";
-import type { HoldResult, ReleaseResult } from "./store.js";
+import type { HoldResult, RefreshResult, ReleaseResult } from "./store.js";
 import type { HoldsRepository } from "./types.js";
 
 const SHOWTIME_ID = "11111111-1111-4111-8111-111111111111";
@@ -30,6 +30,7 @@ function makeStore() {
   return {
     hold: vi.fn(async (_showtimeId: string, _seatId: string, _userId: string): Promise<HoldResult> => ({ status: "OK", expiresAt: new Date("2099-01-01T10:10:00Z") })),
     release: vi.fn(async (_showtimeId: string, _seatId: string, _userId: string): Promise<ReleaseResult> => "RELEASED"),
+    refresh: vi.fn(async (_showtimeId: string, _seatIds: readonly string[], _userId: string): Promise<RefreshResult> => "REFRESHED"),
     readHoldUserIds: vi.fn(async (_showtimeId: string, _seatIds: readonly string[]) => new Map<string, string>()),
     readHoldTtls: vi.fn(async (_showtimeId: string, _seatIds: readonly string[]) => new Map<string, number>()),
     holdKey: vi.fn((showtimeId: string, seatId: string) => `hold:${showtimeId}:${seatId}`),

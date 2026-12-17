@@ -75,6 +75,22 @@ describe("TRUST_PROXY_HOPS", () => {
   });
 });
 
+describe("Phase 5a payment settings", () => {
+  it("defaults service fee settings and leaves payment secrets optional", () => {
+    const parsed = envSchema.parse(baseEnv);
+    expect(parsed.SERVICE_FEE_PERCENT).toBe(8);
+    expect(parsed.SERVICE_FEE_MIN_CENTS).toBe(50);
+    expect(parsed.FLUTTERWAVE_SECRET_KEY).toBeUndefined();
+    expect(parsed.FLUTTERWAVE_SECRET_HASH).toBeUndefined();
+  });
+
+  it("rejects invalid fee settings", () => {
+    expect(envSchema.safeParse({ ...baseEnv, SERVICE_FEE_PERCENT: "-1" }).success).toBe(false);
+    expect(envSchema.safeParse({ ...baseEnv, SERVICE_FEE_PERCENT: "101" }).success).toBe(false);
+    expect(envSchema.safeParse({ ...baseEnv, SERVICE_FEE_MIN_CENTS: "10.5" }).success).toBe(false);
+  });
+});
+
 describe("feature flags", () => {
   it("defaults cache and worker to true", () => {
     const parsed = envSchema.parse(baseEnv);

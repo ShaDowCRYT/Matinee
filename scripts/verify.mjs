@@ -28,6 +28,10 @@ const settingsKeys = [
   "TMDB_IMAGE_BASE_URL",
   "TMDB_REGION",
   "TMDB_LANGUAGE",
+  "SERVICE_FEE_PERCENT",
+  "SERVICE_FEE_MIN_CENTS",
+  "FLUTTERWAVE_SECRET_KEY",
+  "FLUTTERWAVE_SECRET_HASH",
 ];
 
 const sensitiveKeyPattern =

@@ -3,12 +3,15 @@ import {
   check,
   index,
   integer,
+  jsonb,
   numeric,
   pgEnum,
   pgTable,
+  primaryKey,
   text,
   timestamp,
   unique,
+  uniqueIndex,
   uuid,
 } from "drizzle-orm/pg-core";
 
@@ -17,6 +20,19 @@ export const seatTypeEnum = pgEnum("seat_type", ["standard", "wheelchair"]);
 export const showtimeStatusEnum = pgEnum("showtime_status", [
   "scheduled",
   "cancelled",
+]);
+export const orderStatusEnum = pgEnum("order_status", [
+  "pending_payment",
+  "paid",
+  "failed",
+  "expired",
+  "refund_pending",
+  "refunded",
+]);
+export const ledgerEntryTypeEnum = pgEnum("ledger_entry_type", ["charge", "refund"]);
+export const idempotencyKeyStatusEnum = pgEnum("idempotency_key_status", [
+  "in_progress",
+  "completed",
 ]);
 
 export const users = pgTable(
@@ -158,13 +174,69 @@ export const showtimes = pgTable(
   ],
 );
 
+export const orders = pgTable(
+  "orders",
+  {
+    id: uuid("id")
+      .primaryKey()
+      .default(sql`gen_random_uuid()`),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    showtimeId: uuid("showtime_id")
+      .notNull()
+      .references(() => showtimes.id, { onDelete: "cascade" }),
+    status: orderStatusEnum("status").notNull().default("pending_payment"),
+    subtotalCents: integer("subtotal_cents").notNull(),
+    serviceFeeCents: integer("service_fee_cents").notNull(),
+    totalCents: integer("total_cents").notNull(),
+    currency: text("currency").notNull().default("USD"),
+    providerTxId: text("provider_tx_id"),
+    holdExpiresAt: timestamp("hold_expires_at", { withTimezone: true }).notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (table) => [
+    index("orders_user_id_created_at_idx").on(table.userId, table.createdAt.desc()),
+    index("orders_status_hold_expires_at_idx").on(table.status, table.holdExpiresAt),
+    uniqueIndex("orders_provider_tx_id_unique")
+      .on(table.providerTxId)
+      .where(sql`${table.providerTxId} is not null`),
+    check("orders_subtotal_cents_non_negative_check", sql`${table.subtotalCents} >= 0`),
+    check(
+      "orders_service_fee_cents_non_negative_check",
+      sql`${table.serviceFeeCents} >= 0`,
+    ),
+    check("orders_total_cents_non_negative_check", sql`${table.totalCents} >= 0`),
+  ],
+);
+
+export const orderSeats = pgTable(
+  "order_seats",
+  {
+    orderId: uuid("order_id")
+      .notNull()
+      .references(() => orders.id, { onDelete: "cascade" }),
+    seatId: uuid("seat_id")
+      .notNull()
+      .references(() => seats.id, { onDelete: "cascade" }),
+  },
+  (table) => [primaryKey({ columns: [table.orderId, table.seatId] })],
+);
+
 export const bookings = pgTable(
   "bookings",
   {
     id: uuid("id")
       .primaryKey()
       .default(sql`gen_random_uuid()`),
-    orderId: uuid("order_id").notNull(),
+    orderId: uuid("order_id")
+      .notNull()
+      .references(() => orders.id, { onDelete: "cascade" }),
     showtimeId: uuid("showtime_id")
       .notNull()
       .references(() => showtimes.id, { onDelete: "cascade" }),
@@ -183,4 +255,66 @@ export const bookings = pgTable(
     index("bookings_showtime_id_idx").on(table.showtimeId),
     index("bookings_user_id_created_at_idx").on(table.userId, table.createdAt.desc()),
   ],
+);
+
+export const ledgerEntries = pgTable(
+  "ledger_entries",
+  {
+    id: uuid("id")
+      .primaryKey()
+      .default(sql`gen_random_uuid()`),
+    orderId: uuid("order_id")
+      .notNull()
+      .references(() => orders.id, { onDelete: "cascade" }),
+    type: ledgerEntryTypeEnum("type").notNull(),
+    amountCents: integer("amount_cents").notNull(),
+    currency: text("currency").notNull().default("USD"),
+    providerRef: text("provider_ref"),
+    idempotencyRef: text("idempotency_ref"),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (table) => [
+    uniqueIndex("ledger_entries_idempotency_ref_unique")
+      .on(table.idempotencyRef)
+      .where(sql`${table.idempotencyRef} is not null`),
+    index("ledger_entries_order_id_created_at_idx").on(table.orderId, table.createdAt),
+    check(
+      "ledger_entries_charge_positive_check",
+      sql`${table.type} <> 'charge' OR ${table.amountCents} > 0`,
+    ),
+    check(
+      "ledger_entries_refund_negative_check",
+      sql`${table.type} <> 'refund' OR ${table.amountCents} < 0`,
+    ),
+  ],
+);
+
+export const webhookEvents = pgTable("webhook_events", {
+  eventId: text("event_id").primaryKey(),
+  provider: text("provider").notNull(),
+  payload: jsonb("payload").$type<unknown>().notNull(),
+  receivedAt: timestamp("received_at", { withTimezone: true })
+    .notNull()
+    .defaultNow(),
+  processedAt: timestamp("processed_at", { withTimezone: true }),
+});
+
+export const idempotencyKeys = pgTable(
+  "idempotency_keys",
+  {
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    key: text("key").notNull(),
+    requestHash: text("request_hash").notNull(),
+    status: idempotencyKeyStatusEnum("status").notNull(),
+    responseStatus: integer("response_status"),
+    responseBody: jsonb("response_body").$type<unknown>(),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (table) => [primaryKey({ columns: [table.userId, table.key] })],
 );

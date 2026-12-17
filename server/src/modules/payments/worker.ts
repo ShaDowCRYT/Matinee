@@ -1,0 +1,102 @@
+import type { Processor } from "bullmq";
+
+import { deleteCacheKey } from "../../lib/cache.js";
+import { getErrorMessage } from "../../lib/errors.js";
+import { logger } from "../../lib/logger.js";
+import type { PaymentWebhookJobData } from "../../jobs/paymentsQueue.js";
+import { applyVerifiedPayment } from "./paymentApply.js";
+import type { PaymentsWorkerDeps } from "./types.js";
+
+function payloadProviderTxId(payload: unknown): string {
+  if (typeof payload !== "object" || payload === null) {
+    return "";
+  }
+  const record = payload as { data?: { id?: unknown }; id?: unknown };
+  const id = record.data?.id ?? record.id;
+  if (typeof id === "string" || typeof id === "number") {
+    return String(id);
+  }
+  return "";
+}
+
+export function createPaymentsWebhookWorker(
+  deps: PaymentsWorkerDeps,
+): Processor<PaymentWebhookJobData> {
+  return async (job) => {
+    const { eventKey, orderId, txRef } = job.data;
+    const event = await deps.repository.findEvent(eventKey);
+    if (event === undefined || event.processedAt !== null) {
+      return;
+    }
+
+    const providerTxId = payloadProviderTxId(event.payload);
+    if (providerTxId.length === 0) {
+      await deps.repository.markEventProcessed(eventKey);
+      return;
+    }
+
+    let result;
+    try {
+      result = await applyVerifiedPayment(
+        { provider: deps.provider, repository: deps.repository },
+        {
+          eventId: eventKey,
+          orderId,
+          txRef,
+          providerTxId,
+        },
+      );
+    } catch (error) {
+      logger.warn("payment webhook worker will retry", {
+        eventId: eventKey,
+        orderId,
+        error: getErrorMessage(error),
+      });
+      throw error;
+    }
+
+    if (result.order !== undefined) {
+      for (const seatId of result.seatIds) {
+        try {
+          const release = await deps.holdStore.release(
+            result.order.showtimeId,
+            seatId,
+            result.order.userId,
+          );
+          logger.info("hold outcome", {
+            outcome: release === "RELEASED" ? "RELEASED" : "NOT_OWNER",
+            userId: result.order.userId,
+            showtimeId: result.order.showtimeId,
+            seatIds: [seatId],
+            orderId: result.order.id,
+            requestId: eventKey,
+          });
+        } catch (error) {
+          logger.warn("hold release after payment failed", {
+            eventId: eventKey,
+            orderId: result.order.id,
+            seatId,
+            error: getErrorMessage(error),
+          });
+        }
+      }
+      await deleteCacheKey(deps.cacheStore, `seatmap:sold:${result.order.showtimeId}`);
+    }
+
+    await deps.repository.markEventProcessed(eventKey);
+
+    if (result.status === "mismatch") {
+      logger.warn("payment webhook verification mismatch", {
+        eventId: eventKey,
+        orderId,
+      });
+    }
+    if (result.status === "conflict") {
+      logger.warn("payment webhook conflict", {
+        eventId: eventKey,
+        orderId,
+        reason: "LATE_OR_CONFLICT",
+      });
+    }
+  };
+}
