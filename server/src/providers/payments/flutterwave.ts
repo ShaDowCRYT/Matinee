@@ -8,6 +8,7 @@ import type {
   IgnoredWebhookSummary,
   ParsedWebhook,
   PaymentProvider,
+  RefundResult,
   VerifiedTransaction,
 } from "./types.js";
 
@@ -34,6 +35,17 @@ interface FlutterwaveVerifyResponse {
     status?: string;
     amount?: number | string;
     currency?: string;
+  };
+}
+
+interface FlutterwaveRefundResponse {
+  status?: string;
+  message?: string;
+  data?: {
+    id?: number | string;
+    flw_ref?: string;
+    status?: string;
+    amount_refunded?: number | string;
   };
 }
 
@@ -181,6 +193,7 @@ async function fetchJson<T>(
   init: RequestInit,
   fetchImpl: typeof fetch,
   timeoutMs: number,
+  acceptErrorBody = false,
 ): Promise<T> {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
@@ -193,7 +206,7 @@ async function fetchJson<T>(
     } catch {
       throw new HttpError(503, "Payment provider unavailable", "PAYMENT_PROVIDER_UNAVAILABLE");
     }
-    if (!response.ok) {
+    if (!response.ok && !acceptErrorBody) {
       throw new HttpError(503, "Payment provider unavailable", "PAYMENT_PROVIDER_UNAVAILABLE");
     }
     return body as T;
@@ -203,6 +216,29 @@ async function fetchJson<T>(
   } finally {
     clearTimeout(timer);
   }
+}
+
+function safeText(value: unknown): string | undefined {
+  if (typeof value !== "string") return undefined;
+  const normalized = value.replace(/[\r\n\t]/g, " ").trim();
+  if (normalized.length === 0 || normalized.length > 200) return undefined;
+  return normalized;
+}
+
+function toRefundResult(response: FlutterwaveRefundResponse): RefundResult {
+  const data = isObject(response?.data) ? response.data : undefined;
+  const providerRef =
+    positiveIntegerId(data?.id) ??
+    positiveIntegerId(response?.data) ??
+    safeText(data?.flw_ref) ??
+    "unknown";
+  return {
+    providerRef,
+    status: (safeText(response?.status) ?? "unknown").toLowerCase(),
+    ...(safeText(response?.message) !== undefined
+      ? { message: safeText(response?.message) }
+      : {}),
+  };
 }
 
 function toVerifiedTransaction(
@@ -302,6 +338,28 @@ export function createFlutterwaveProvider(config: FlutterwaveConfig): PaymentPro
         timeoutMs,
       );
       return toVerifiedTransaction(response, txRef);
+    },
+
+    async refundTransaction(input) {
+      const encoded = encodeURIComponent(input.providerTxId);
+      const response = await fetchJson<FlutterwaveRefundResponse>(
+        `${baseUrl}/transactions/${encoded}/refund`,
+        {
+          method: "POST",
+          headers: {
+            Authorization: `Bearer ${config.secretKey}`,
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({
+            amount: centsToMajorString(input.amountCents),
+            comments: input.reason,
+          }),
+        },
+        fetchImpl,
+        timeoutMs,
+        true,
+      );
+      return toRefundResult(response);
     },
 
     verifyWebhookAuth(headers: Record<string, string | string[] | undefined>): boolean {

@@ -1,4 +1,4 @@
-// Copied from rota: server/src/app.ts (9eb0544). Changes: Phase 1 adds auth router wiring and health checks; Phase 5a adds webhook and orders router wiring.
+// Copied from rota: server/src/app.ts (9eb0544). Changes: Phase 1 adds auth router wiring and health checks; Phase 5a adds webhook and orders router wiring; Phase 5b adds tickets and admin router wiring.
 import { randomUUID } from "node:crypto";
 
 import express, { type Express, type Request, type Router } from "express";
@@ -19,6 +19,8 @@ export interface AppDependencies {
   catalogueRouter?: Router;
   holdsRouter?: Router;
   ordersRouter?: Router;
+  ticketsRouter?: Router;
+  adminRouter?: Router;
   paymentsWebhookRouter?: Router;
 }
 
@@ -106,6 +108,12 @@ export function createApp(deps: AppDependencies): Express {
   }
   if (deps.ordersRouter) {
     app.use(deps.ordersRouter);
+  }
+  if (deps.ticketsRouter) {
+    app.use(deps.ticketsRouter);
+  }
+  if (deps.adminRouter) {
+    app.use(deps.adminRouter);
   }
 
   app.use((_req, res) => {

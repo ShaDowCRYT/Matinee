@@ -1,4 +1,4 @@
-import { and, eq } from "drizzle-orm";
+import { and, eq, inArray, sql } from "drizzle-orm";
 
 import type { Database } from "../../db/client.js";
 import { runInTransaction } from "../../db/transaction.js";
@@ -11,8 +11,10 @@ import {
 } from "../../db/schema.js";
 import { isUniqueViolation } from "../../lib/errors.js";
 import type {
+  PaymentApplyOutcome,
   PaymentOrder,
   PaymentRepository,
+  RefundOutcome,
   WebhookEventRow,
 } from "./types.js";
 
@@ -91,6 +93,19 @@ export function createPaymentRepository(db: Database): PaymentRepository {
       return loadSeatIds(orderId);
     },
 
+    async listBookedSeatIds(showtimeId, seatIds) {
+      if (seatIds.length === 0) {
+        return [];
+      }
+      const rows = await db
+        .select({ seatId: bookings.seatId })
+        .from(bookings)
+        .where(
+          and(eq(bookings.showtimeId, showtimeId), inArray(bookings.seatId, [...seatIds])),
+        );
+      return rows.map((row) => row.seatId);
+    },
+
     async applyPaidOrder(input) {
       const seatIds = await loadSeatIds(input.orderId);
       if (seatIds.length === 0) {
@@ -106,7 +121,12 @@ export function createPaymentRepository(db: Database): PaymentRepository {
               providerTxId: input.providerTxId,
               updatedAt: new Date(),
             })
-            .where(and(eq(orders.id, input.orderId), eq(orders.status, "pending_payment")))
+            .where(
+              and(
+                eq(orders.id, input.orderId),
+                eq(orders.status, input.allowedStatus ?? "pending_payment"),
+              ),
+            )
             .returning();
           const row = updated[0];
           if (row === undefined) {
@@ -147,6 +167,128 @@ export function createPaymentRepository(db: Database): PaymentRepository {
         .returning();
       const row = rows[0];
       return row === undefined ? undefined : toOrder(row);
+    },
+
+    async markOrderRefundPending(input) {
+      const seatIds = await loadSeatIds(input.orderId);
+      try {
+        return await runInTransaction(db, async (tx) => {
+          const updated = await tx
+            .update(orders)
+            .set({
+              status: "refund_pending",
+              providerTxId: input.providerTxId,
+              updatedAt: new Date(),
+            })
+            .where(
+              and(
+                eq(orders.id, input.orderId),
+                inArray(orders.status, ["pending_payment", "expired"]),
+              ),
+            )
+            .returning();
+          const row = updated[0];
+          if (row === undefined) {
+            const existing = await tx
+              .select()
+              .from(orders)
+              .where(eq(orders.id, input.orderId))
+              .limit(1);
+            const current = existing[0];
+            return {
+              status: current === undefined ? "missing" : "duplicate",
+              order: current === undefined ? undefined : toOrder(current),
+              seatIds,
+            } satisfies PaymentApplyOutcome;
+          }
+
+          await tx
+            .insert(ledgerEntries)
+            .values({
+              orderId: input.orderId,
+              type: "charge",
+              amountCents: row.totalCents,
+              currency: row.currency,
+              providerRef: input.providerTxId,
+              idempotencyRef: `${input.orderId}:charge`,
+            })
+            .onConflictDoNothing({
+              target: ledgerEntries.idempotencyRef,
+              where: sql`${ledgerEntries.idempotencyRef} is not null`,
+            });
+          return { status: "late_refunded", order: toOrder(row), seatIds };
+        });
+      } catch (error) {
+        if (isUniqueViolation(error)) {
+          const existing = await db
+            .select()
+            .from(orders)
+            .where(eq(orders.id, input.orderId))
+            .limit(1);
+          const row = existing[0];
+          return {
+            status: row === undefined ? "missing" : "duplicate",
+            order: row === undefined ? undefined : toOrder(row),
+            seatIds,
+          };
+        }
+        throw error;
+      }
+    },
+
+    async markOrderRefunded(input) {
+      try {
+        return await runInTransaction(db, async (tx) => {
+          const updated = await tx
+            .update(orders)
+            .set({ status: "refunded", updatedAt: new Date() })
+            .where(and(eq(orders.id, input.orderId), eq(orders.status, "refund_pending")))
+            .returning();
+          const row = updated[0];
+          if (row === undefined) {
+            const existing = await tx
+              .select()
+              .from(orders)
+              .where(eq(orders.id, input.orderId))
+              .limit(1);
+            const current = existing[0];
+            return {
+              status: current === undefined ? "missing" : "duplicate",
+              order: current === undefined ? undefined : toOrder(current),
+            } satisfies RefundOutcome;
+          }
+
+          await tx
+            .insert(ledgerEntries)
+            .values({
+              orderId: input.orderId,
+              type: "refund",
+              amountCents: -row.totalCents,
+              currency: row.currency,
+              providerRef: input.providerRef,
+              idempotencyRef: `${input.orderId}:refund`,
+            })
+            .onConflictDoNothing({
+              target: ledgerEntries.idempotencyRef,
+              where: sql`${ledgerEntries.idempotencyRef} is not null`,
+            });
+          return { status: "refunded", order: toOrder(row) };
+        });
+      } catch (error) {
+        if (isUniqueViolation(error)) {
+          const existing = await db
+            .select()
+            .from(orders)
+            .where(eq(orders.id, input.orderId))
+            .limit(1);
+          const row = existing[0];
+          return {
+            status: row === undefined ? "missing" : "duplicate",
+            order: row === undefined ? undefined : toOrder(row),
+          };
+        }
+        throw error;
+      }
     },
   };
 }

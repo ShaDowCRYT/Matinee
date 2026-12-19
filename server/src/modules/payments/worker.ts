@@ -38,7 +38,12 @@ export function createPaymentsWebhookWorker(
     let result;
     try {
       result = await applyVerifiedPayment(
-        { provider: deps.provider, repository: deps.repository },
+        {
+          provider: deps.provider,
+          repository: deps.repository,
+          holdStore: deps.holdStore,
+          queue: deps.queue,
+        },
         {
           eventId: eventKey,
           orderId,
@@ -91,12 +96,11 @@ export function createPaymentsWebhookWorker(
         orderId,
       });
     }
-    if (result.status === "conflict") {
-      logger.warn("payment webhook conflict", {
-        eventId: eventKey,
-        orderId,
-        reason: "LATE_OR_CONFLICT",
-      });
+    if (result.status === "late_honoured") {
+      logger.info("late webhook honoured", { eventId: eventKey, orderId });
+    }
+    if (result.status === "late_refunded") {
+      logger.info("late webhook refunded", { eventId: eventKey, orderId });
     }
   };
 }
