@@ -144,7 +144,7 @@ Phase 4 checklist: HOLD-1 to HOLD-6 are built in Phase 4, together with SHOW-4 a
 | PAY-6 | Webhook route: compare `verif-hash` in constant time, reject a bad one, store the event ID (unique), skip a duplicate, queue a job, return 200 fast. The worker verifies the transaction by ID with Flutterwave, checks amount and currency, then applies it. | Copied Rota webhook tests pass. |
 | PAY-7 | If payment fails or the user abandons checkout (cancel button, or the hold expires), the held seats are released and the order becomes `failed` or `expired`. | Tests for both paths. |
 | PAY-8 | Late webhook (payment verified after the hold expired): follow section 4.6. | Test for both outcomes. |
-| PAY-9 | After a paid order, the ticket screen shows a QR code. The QR payload is a signed token (jose, separate `TICKET_SIGNING_SECRET`) containing the order ID. Admin endpoint verifies it and returns seats and showtime. | Test: tampered token rejected. |
+| PAY-9 | After a paid order, the ticket screen shows a QR code. The QR payload is a signed token (jose, separate `TICKET_SIGNING_SECRET`) with `orderId`, `showtimeId`, `seatCount`, `iat`, and `exp = showtime start plus one day`. Admin endpoint verifies signature and expiry, reloads the order, and returns `{valid, reason, film, startsAt, cinema, screen, seats}`. | Tests: tampered, wrong-secret, expired, non-paid, and cancelled-showtime cases rejected; valid case returns prompt shape. |
 | PAY-10 | Admin cancels a showtime: status becomes `cancelled`, every paid order on it becomes `refund_pending`, and a refund job per order calls the provider refund. Each refund is a new ledger row. | Test with fake adapter. Ledger rows shown. |
 | PAY-11 | Ledger is append-only (database trigger blocks UPDATE and DELETE, copied from Rota). Every charge and refund is a row. Corrections are new rows. | Test: UPDATE on `ledger_entries` fails. |
 | PAY-12 | Rate limit checkout per user and per IP. | Test: Nth request returns 429. |
@@ -342,9 +342,9 @@ No sharding simulation, so all tables live in one database.
 | Seat map | GET /showtimes/:id/seat-map (showtime summary + physical layout; availability added in Phase 4), GET /showtimes/:id/availability (live; Phase 4) |
 | Waiting room | POST /showtimes/:id/waiting-room/enter, GET /showtimes/:id/waiting-room/status |
 | Holds | POST /showtimes/:id/holds (seatId), DELETE /showtimes/:id/holds/:seatId |
-| Orders | POST /orders/checkout, GET /orders/:id, POST /orders/:id/cancel, GET /me/tickets |
+| Orders | POST /orders/checkout, GET /orders/:id (paid orders include `ticketToken`), POST /orders/:id/cancel, GET /me/tickets?when=upcoming\|past&cursor= |
 | Webhooks | POST /webhooks/flutterwave |
-| Admin | POST /admin/showtimes/:id/cancel, POST /admin/tickets/verify |
+| Admin | POST /admin/showtimes/:id/cancel, POST /admin/tickets/verify (`{token}`) |
 | Health | GET /health |
 
 Every endpoint validates input with Zod and returns consistent error codes: 400, 401, 403, 404, 409, 429, 503. Error bodies carry a stable `code` (for example `SEAT_TAKEN`, `HOLD_LIMIT`, `NOT_ADMITTED`, `HOLD_EXPIRED`) that the app maps to friendly messages.
@@ -419,7 +419,7 @@ Throughout: a LEARNING-LOG.md entry after each AI-assisted feature (explain-back
 |----------|----------------|
 | 500-VU test on Render's free plan measures Render, not the design | Full test on local Docker. Smaller smoke run on Render. Explain both. |
 | Upstash free-tier command limits run out during load tests | Load tests use local Redis only. Check current Upstash limits before deploying. |
-| Flutterwave test-mode refunds behave differently from live | Adapter records the provider response. README explains the production difference. |
+| Flutterwave test-mode refunds behave differently from live | Adapter records the provider response. The Phase 5b real pipeline proof called the admin cancel endpoint, ran the real refund worker against Flutterwave TEST mode, recorded `Transaction refund initiated`, moved the order `refund_pending -> refunded`, appended a negative ledger row, and recorded `REFUND_STUCK=no` in `docs/proofs/phase-5b-refunds-check.txt`. Production still needs a live-mode check. |
 | Waiting room and rate limits block the k6 test | Separate test users. Test-specific waiting-room config decided in Phase 9. Check limiter ordering (Rota lesson). |
 | SeatMap is slow with 300+ seats | Memoized seat components, Reanimated transforms for zoom and pan, measured on a real phone. |
 | UI quality is judged harshly | Figma first. Tokens enforced by lint. Gallery screen. Review screens against Figma before merging. |

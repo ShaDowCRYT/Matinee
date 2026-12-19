@@ -33,6 +33,7 @@ function makeStore() {
     refresh: vi.fn(async (_showtimeId: string, _seatIds: readonly string[], _userId: string): Promise<RefreshResult> => "REFRESHED"),
     readHoldUserIds: vi.fn(async (_showtimeId: string, _seatIds: readonly string[]) => new Map<string, string>()),
     readHoldTtls: vi.fn(async (_showtimeId: string, _seatIds: readonly string[]) => new Map<string, number>()),
+    deleteShowtimeHolds: vi.fn(async (_showtimeId: string) => 0),
     holdKey: vi.fn((showtimeId: string, seatId: string) => `hold:${showtimeId}:${seatId}`),
     userSetKey: vi.fn((userId: string, showtimeId: string) => `holds:user:${userId}:${showtimeId}`),
   };

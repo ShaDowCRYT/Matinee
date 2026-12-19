@@ -21,6 +21,19 @@ export interface VerifiedTransaction {
   currency: string;
 }
 
+export interface RefundInput {
+  providerTxId: string;
+  amountCents: number;
+  currency: string;
+  reason: string;
+}
+
+export interface RefundResult {
+  providerRef: string;
+  status: string;
+  message?: string;
+}
+
 export interface ParsedWebhook {
   providerTxId: string;
   txRef: string;
@@ -38,6 +51,7 @@ export interface PaymentProvider {
   createCheckout(input: CheckoutInput): Promise<CheckoutResult>;
   verifyTransaction(providerTxId: string): Promise<VerifiedTransaction>;
   verifyByReference(txRef: string): Promise<VerifiedTransaction>;
+  refundTransaction(input: RefundInput): Promise<RefundResult>;
   verifyWebhookAuth(headers: Record<string, string | string[] | undefined>): boolean;
   parseWebhook(payload: unknown): ParsedWebhook | undefined;
   describeIgnoredWebhook(payload: unknown): IgnoredWebhookSummary;

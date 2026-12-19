@@ -1,21 +1,22 @@
 // Copied from rota: server/src/modules/billing/worker.test.ts (9eb0544). Changes: Matinee orders/seats/ledger, owner-checked hold release, cache invalidation, exact cents, no Rota shards or teams.
 import { randomUUID } from "node:crypto";
 
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 
 import type { CacheStore } from "../../lib/cache.js";
 import { isUniqueViolation } from "../../lib/errors.js";
-import { logger } from "../../lib/logger.js";
 import type { HoldStore } from "../holds/store.js";
 import type {
   PaymentProvider,
   VerifiedTransaction,
 } from "../../providers/payments/types.js";
+import { createFakeRefundQueue } from "../../jobs/refundsQueueAdapter.js";
 import { createPaymentsWebhookWorker } from "./worker.js";
 import type {
   PaymentApplyOutcome,
   PaymentOrder,
   PaymentRepository,
+  RefundOutcome,
   WebhookEventRow,
 } from "./types.js";
 
@@ -43,7 +44,9 @@ class FakePaymentRepository implements PaymentRepository {
   readonly seatIds = new Map<string, string[]>();
   readonly bookings: BookingRow[] = [];
   readonly ledger: LedgerRow[] = [];
+  readonly bookedSeatIds = new Set<string>();
   conflict = false;
+  refundPendingAllowed = true;
 
   constructor(
     event: WebhookEventRow,
@@ -83,13 +86,14 @@ class FakePaymentRepository implements PaymentRepository {
   async applyPaidOrder(input: {
     orderId: string;
     providerTxId: string;
+    allowedStatus?: "pending_payment" | "expired";
   }): Promise<PaymentApplyOutcome> {
     const order = this.orders.get(input.orderId);
     const seatIds = await this.listOrderSeatIds(input.orderId);
     if (order === undefined || this.conflict) {
       return { status: "conflict", seatIds };
     }
-    if (order.status !== "pending_payment") {
+    if (order.status !== (input.allowedStatus ?? "pending_payment")) {
       return { status: "duplicate", order, seatIds };
     }
 
@@ -121,6 +125,71 @@ class FakePaymentRepository implements PaymentRepository {
     }
     order.status = "failed";
     return order;
+  }
+
+  async listBookedSeatIds(
+    _showtimeId: string,
+    seatIds: readonly string[],
+  ): Promise<string[]> {
+    return seatIds.filter((seatId) => this.bookedSeatIds.has(seatId));
+  }
+
+  async markOrderRefundPending(input: {
+    orderId: string;
+    providerTxId: string;
+  }): Promise<PaymentApplyOutcome> {
+    const order = this.orders.get(input.orderId);
+    const seatIds = await this.listOrderSeatIds(input.orderId);
+    if (
+      order === undefined ||
+      !this.refundPendingAllowed ||
+      (order.status !== "pending_payment" && order.status !== "expired")
+    ) {
+      return { status: "duplicate", order, seatIds };
+    }
+    order.status = "refund_pending";
+    order.providerTxId = input.providerTxId;
+    const chargeExists = this.ledger.some(
+      (row) => row.idempotencyRef === `${order.id}:charge`,
+    );
+    if (!chargeExists) {
+      this.ledger.push({
+        orderId: order.id,
+        type: "charge",
+        amountCents: order.totalCents,
+        currency: order.currency,
+        providerRef: input.providerTxId,
+        idempotencyRef: `${order.id}:charge`,
+      });
+    }
+    return { status: "late_refunded", order, seatIds };
+  }
+
+  async markOrderRefunded(input: {
+    orderId: string;
+    providerRef: string;
+    providerTxId: string;
+  }): Promise<RefundOutcome> {
+    void input.providerTxId;
+    const order = this.orders.get(input.orderId);
+    if (order === undefined || order.status !== "refund_pending") {
+      return { status: order === undefined ? "missing" : "duplicate", order };
+    }
+    order.status = "refunded";
+    const refundExists = this.ledger.some(
+      (row) => row.idempotencyRef === `${order.id}:refund`,
+    );
+    if (!refundExists) {
+      this.ledger.push({
+        orderId: order.id,
+        type: "refund",
+        amountCents: -order.totalCents,
+        currency: order.currency,
+        providerRef: input.providerRef,
+        idempotencyRef: `${order.id}:refund`,
+      });
+    }
+    return { status: "refunded", order };
   }
 }
 
@@ -190,6 +259,9 @@ function providerFor(
     async verifyByReference() {
       return verified;
     },
+    async refundTransaction() {
+      return { providerRef: "refund-test", status: "success" };
+    },
     parseWebhook() {
       return undefined;
     },
@@ -202,13 +274,24 @@ function providerFor(
 function harness(
   repository: FakePaymentRepository,
   provider: PaymentProvider,
+  options: { holdOwners?: Record<string, string> } = {},
 ) {
   const releaseCalls: string[] = [];
   const deletedKeys: string[] = [];
+  const holdOwners = new Map(Object.entries(options.holdOwners ?? {}));
+  const refundQueue = createFakeRefundQueue();
   const holdStore = {
     async release(_showtimeId: string, seatId: string, userId: string) {
       releaseCalls.push(`${seatId}:${userId}`);
       return "RELEASED" as const;
+    },
+    async readHoldUserIds(_showtimeId: string, seatIds: readonly string[]) {
+      const owners = new Map<string, string>();
+      for (const seatId of seatIds) {
+        const owner = holdOwners.get(seatId);
+        if (owner !== undefined) owners.set(seatId, owner);
+      }
+      return owners;
     },
   } as unknown as HoldStore;
   const cacheStore: CacheStore = {
@@ -226,8 +309,9 @@ function harness(
     repository,
     holdStore,
     cacheStore,
+    queue: refundQueue,
   });
-  return { worker, releaseCalls, deletedKeys };
+  return { worker, releaseCalls, deletedKeys, refundQueue };
 }
 
 function job(eventId: string, orderId: string): never {
@@ -413,14 +497,15 @@ describe("payment webhook worker", () => {
     expect(repository.ledger).toHaveLength(0);
   });
 
-  it("leaves the order pending when the booking constraint rejects a seat", async () => {
+  it("refunds a payment when the booking constraint rejects a seat", async () => {
     const order = makeOrder();
     const providerTxId = "123456";
     const eventId = `charge.completed:${providerTxId}:successful`;
+    const seatIds = [randomUUID()];
     const repository = new FakePaymentRepository(
       makeEvent(eventId, order.id, providerTxId),
       order,
-      [randomUUID()],
+      seatIds,
     );
     repository.applyPaidOrder = async (input) => {
       void input;
@@ -433,21 +518,188 @@ describe("payment webhook worker", () => {
         },
       });
       expect(isUniqueViolation(error)).toBe(true);
-      return { status: "conflict", seatIds: [randomUUID()] };
+      return { status: "conflict", seatIds };
     };
-    const warn = vi.spyOn(logger, "warn").mockImplementation(() => undefined);
-    const { worker } = harness(repository, providerFor(order.id, providerTxId));
+    const { worker, refundQueue } = harness(repository, providerFor(order.id, providerTxId));
 
     await worker(job(eventId, order.id));
 
-    expect(order.status).toBe("pending_payment");
+    expect(order.status).toBe("refund_pending");
     expect(repository.bookings).toHaveLength(0);
-    expect(repository.ledger).toHaveLength(0);
+    expect(repository.ledger).toEqual([
+      {
+        orderId: order.id,
+        type: "charge",
+        amountCents: 2160,
+        currency: "USD",
+        providerRef: providerTxId,
+        idempotencyRef: `${order.id}:charge`,
+      },
+    ]);
+    expect(refundQueue.jobs).toEqual([
+      {
+        kind: "refund-order",
+        orderId: order.id,
+        providerTxId,
+        amountCents: 2160,
+        currency: "USD",
+        reason: "late_webhook_seat_taken",
+      },
+    ]);
     expect(repository.events.get(eventId)?.processedAt).toEqual(now);
-    expect(warn).toHaveBeenCalledWith(
-      "payment webhook conflict",
-      expect.objectContaining({ reason: "LATE_OR_CONFLICT", orderId: order.id }),
+  });
+
+  it("honours a late webhook when the database and Redis both show free seats", async () => {
+    const order = makeOrder({ status: "expired" });
+    const providerTxId = "123456";
+    const eventId = `charge.completed:${providerTxId}:successful`;
+    const seatIds = [randomUUID(), randomUUID()];
+    const repository = new FakePaymentRepository(
+      makeEvent(eventId, order.id, providerTxId),
+      order,
+      seatIds,
     );
+    const { worker, refundQueue, releaseCalls, deletedKeys } = harness(
+      repository,
+      providerFor(order.id, providerTxId),
+    );
+
+    await worker(job(eventId, order.id));
+
+    expect(order.status).toBe("paid");
+    expect(repository.bookings).toHaveLength(2);
+    expect(repository.ledger).toEqual([
+      {
+        orderId: order.id,
+        type: "charge",
+        amountCents: 2160,
+        currency: "USD",
+        providerRef: providerTxId,
+        idempotencyRef: `${order.id}:charge`,
+      },
+    ]);
+    expect(refundQueue.jobs).toEqual([]);
+    expect(releaseCalls).toEqual(seatIds.map((seatId) => `${seatId}:${order.userId}`));
+    expect(deletedKeys).toEqual([`seatmap:sold:${order.showtimeId}`]);
+    expect(repository.events.get(eventId)?.processedAt).toEqual(now);
+  });
+
+  it("honours a late webhook when the only Redis hold on a seat belongs to the same user", async () => {
+    const order = makeOrder({ status: "expired" });
+    const providerTxId = "123456";
+    const eventId = `charge.completed:${providerTxId}:successful`;
+    const seatIds = [randomUUID(), randomUUID()];
+    const repository = new FakePaymentRepository(
+      makeEvent(eventId, order.id, providerTxId),
+      order,
+      seatIds,
+    );
+    const { worker, refundQueue, releaseCalls, deletedKeys } = harness(
+      repository,
+      providerFor(order.id, providerTxId),
+      { holdOwners: { [seatIds[0] as string]: order.userId } },
+    );
+
+    await worker(job(eventId, order.id));
+
+    expect(order.status).toBe("paid");
+    expect(repository.bookings).toHaveLength(2);
+    expect(repository.ledger).toEqual([
+      {
+        orderId: order.id,
+        type: "charge",
+        amountCents: 2160,
+        currency: "USD",
+        providerRef: providerTxId,
+        idempotencyRef: `${order.id}:charge`,
+      },
+    ]);
+    expect(refundQueue.jobs).toEqual([]);
+    expect(releaseCalls).toEqual(seatIds.map((seatId) => `${seatId}:${order.userId}`));
+    expect(deletedKeys).toEqual([`seatmap:sold:${order.showtimeId}`]);
+  });
+
+  it("refunds a late webhook when Redis shows a seat held by another user", async () => {
+    const order = makeOrder({ status: "expired" });
+    const providerTxId = "123456";
+    const eventId = `charge.completed:${providerTxId}:successful`;
+    const seatIds = [randomUUID()];
+    const repository = new FakePaymentRepository(
+      makeEvent(eventId, order.id, providerTxId),
+      order,
+      seatIds,
+    );
+    const { worker, refundQueue } = harness(
+      repository,
+      providerFor(order.id, providerTxId),
+      { holdOwners: { [seatIds[0] as string]: randomUUID() } },
+    );
+
+    await worker(job(eventId, order.id));
+
+    expect(order.status).toBe("refund_pending");
+    expect(repository.bookings).toHaveLength(0);
+    expect(refundQueue.jobs).toHaveLength(1);
+    expect(repository.ledger).toEqual([
+      {
+        orderId: order.id,
+        type: "charge",
+        amountCents: 2160,
+        currency: "USD",
+        providerRef: providerTxId,
+        idempotencyRef: `${order.id}:charge`,
+      },
+    ]);
+  });
+
+  it("refunds a late webhook when the database already has a booking", async () => {
+    const order = makeOrder({ status: "expired" });
+    const providerTxId = "123456";
+    const eventId = `charge.completed:${providerTxId}:successful`;
+    const seatIds = [randomUUID()];
+    const repository = new FakePaymentRepository(
+      makeEvent(eventId, order.id, providerTxId),
+      order,
+      seatIds,
+    );
+    repository.bookedSeatIds.add(seatIds[0] as string);
+    const { worker, refundQueue } = harness(repository, providerFor(order.id, providerTxId));
+
+    await worker(job(eventId, order.id));
+
+    expect(order.status).toBe("refund_pending");
+    expect(refundQueue.jobs).toHaveLength(1);
+    expect(refundQueue.jobs[0]).toMatchObject({
+      orderId: order.id,
+      providerTxId,
+      reason: "late_webhook_seat_taken",
+    });
+  });
+
+  it("re-queues the same refund job when a retry finds refund_pending", async () => {
+    const providerTxId = "123456";
+    const eventId = `charge.completed:${providerTxId}:successful`;
+    const order = makeOrder({ status: "refund_pending", providerTxId });
+    const repository = new FakePaymentRepository(
+      makeEvent(eventId, order.id, providerTxId),
+      order,
+      [randomUUID()],
+    );
+    const { worker, refundQueue } = harness(repository, providerFor(order.id, providerTxId));
+
+    await worker(job(eventId, order.id));
+
+    expect(refundQueue.jobs).toEqual([
+      {
+        kind: "refund-order",
+        orderId: order.id,
+        providerTxId,
+        amountCents: 2160,
+        currency: "USD",
+        reason: "late_webhook_seat_taken",
+      },
+    ]);
+    expect(repository.ledger).toEqual([]);
   });
 
   it("marks an event with no order as processed", async () => {

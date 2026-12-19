@@ -2,6 +2,7 @@ import type { HoldStore } from "../holds/store.js";
 import type { CacheStore } from "../../lib/cache.js";
 import type { PaymentProvider } from "../../providers/payments/types.js";
 import type { PaymentQueue } from "../../jobs/paymentsQueueAdapter.js";
+import type { RefundQueue } from "../../jobs/refundsQueueAdapter.js";
 
 export interface WebhookEventRow {
   eventId: string;
@@ -33,12 +34,21 @@ export type PaymentApplyStatus =
   | "conflict"
   | "mismatch"
   | "missing"
-  | "ignored";
+  | "ignored"
+  | "late_honoured"
+  | "late_refunded";
 
 export interface PaymentApplyOutcome {
   status: PaymentApplyStatus;
   order?: PaymentOrder;
   seatIds: string[];
+}
+
+export type RefundOutcomeStatus = "refunded" | "duplicate" | "missing";
+
+export interface RefundOutcome {
+  status: RefundOutcomeStatus;
+  order?: PaymentOrder;
 }
 
 export interface PaymentRepository {
@@ -50,11 +60,22 @@ export interface PaymentRepository {
   markEventProcessed(eventId: string): Promise<void>;
   findOrderById(orderId: string): Promise<PaymentOrder | undefined>;
   listOrderSeatIds(orderId: string): Promise<string[]>;
+  listBookedSeatIds(showtimeId: string, seatIds: readonly string[]): Promise<string[]>;
   applyPaidOrder(input: {
     orderId: string;
     providerTxId: string;
+    allowedStatus?: "pending_payment" | "expired";
   }): Promise<PaymentApplyOutcome>;
   markOrderFailed(orderId: string): Promise<PaymentOrder | undefined>;
+  markOrderRefundPending(input: {
+    orderId: string;
+    providerTxId: string;
+  }): Promise<PaymentApplyOutcome>;
+  markOrderRefunded(input: {
+    orderId: string;
+    providerRef: string;
+    providerTxId: string;
+  }): Promise<RefundOutcome>;
 }
 
 export interface PaymentsServiceDeps {
@@ -69,6 +90,7 @@ export interface WebhookReceipt {
 
 export interface PaymentsWorkerDeps {
   provider: PaymentProvider;
+  queue: RefundQueue;
   repository: PaymentRepository;
   holdStore: HoldStore;
   cacheStore: CacheStore;

@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import type { Database } from "../../db/client.js";
 import { logger } from "../../lib/logger.js";
+import { createTicketSigner } from "../../lib/tickets.js";
 import { createFakePaymentProvider } from "../../providers/payments/fake.js";
 import type { HoldStore } from "../holds/store.js";
 import type { IdempotencyRecord, IdempotencyRepository } from "./idempotency.js";
@@ -162,10 +163,13 @@ function makeRepository(overrides: Partial<OrdersRepository> = {}) {
     hasOpenOrder: vi.fn(async () => false),
     createOrder: vi.fn(async (input) => ({ ...order(input), id: ORDER_ID })),
     findOrderForUser: vi.fn(async () => record),
+    findOrderById: vi.fn(async () => record),
     markOrderFailed: vi.fn(async () => {
       record.status = "failed";
       return record;
     }),
+    markOrderExpired: vi.fn(async () => undefined),
+    listExpiredPendingOrders: vi.fn(async () => []),
     ...overrides,
   };
   return repository;
@@ -183,6 +187,7 @@ function makeHoldStore(overrides: Partial<HoldStore> = {}) {
       ]),
     ),
     readHoldTtls: vi.fn(async () => new Map<string, number>()),
+    deleteShowtimeHolds: vi.fn(async () => 0),
     holdKey: vi.fn((showtimeId: string, seatId: string) => `hold:${showtimeId}:${seatId}`),
     userSetKey: vi.fn((userId: string, showtimeId: string) => `holds:user:${userId}:${showtimeId}`),
     ...overrides,
@@ -195,13 +200,17 @@ function makeService(overrides: {
   holdStore?: HoldStore;
   idempotencyRepository?: IdempotencyRepository;
   provider?: ReturnType<typeof createFakePaymentProvider>;
+  ticketSigner?: ReturnType<typeof createTicketSigner>;
+  queue?: { enqueueExpireOrder: (data: { orderId: string }, options?: { delayMs?: number }) => Promise<void> };
 } = {}) {
   return createOrdersService({
     db: {} as Database,
     repository: overrides.repository ?? makeRepository(),
     idempotencyRepository: overrides.idempotencyRepository ?? new FakeIdempotencyRepository(),
     holdStore: overrides.holdStore ?? makeHoldStore(),
+    ticketSigner: overrides.ticketSigner,
     provider: overrides.provider ?? createFakePaymentProvider(),
+    queue: overrides.queue as never,
     publicApiUrl: "https://api.matinee.test/",
     holdTtlSeconds: 600,
     currency: "USD",
@@ -229,7 +238,8 @@ describe("orders service", () => {
     const repository = makeRepository();
     const holdStore = makeHoldStore();
     const provider = createFakePaymentProvider();
-    const service = makeService({ repository, holdStore, provider });
+    const queue = { enqueueExpireOrder: vi.fn(async () => undefined) };
+    const service = makeService({ repository, holdStore, provider, queue });
 
     const result = await service.checkout(checkoutInput);
 
@@ -249,6 +259,10 @@ describe("orders service", () => {
       customerEmail: "user@example.com",
     });
     expect(holdStore.refresh).toHaveBeenCalledWith(SHOWTIME_ID, [SEAT_A, SEAT_B], USER_ID);
+    expect(queue.enqueueExpireOrder).toHaveBeenCalledWith(
+      { orderId: result.orderId },
+      { delayMs: 600000 },
+    );
     expect(info).toHaveBeenCalledWith(
       "payment state change",
       expect.objectContaining({ from: "none", to: "pending_payment" }),
@@ -364,6 +378,48 @@ describe("orders service", () => {
     await expect(
       service.getOrder({ userId: OTHER_USER_ID, orderId: ORDER_ID }),
     ).rejects.toMatchObject({ status: 404, code: "ORDER_NOT_FOUND" });
+  });
+
+  it("adds a signed ticket token only to a paid order", async () => {
+    const secret = "test-ticket-secret-12345678901234567890";
+    const signer = createTicketSigner({ secret });
+    const pending = await makeService({ ticketSigner: signer }).getOrder({
+      userId: USER_ID,
+      orderId: ORDER_ID,
+    });
+    expect(pending.status).toBe("pending_payment");
+    expect(pending.ticketToken).toBeUndefined();
+
+    const paid = {
+      ...order({
+        id: ORDER_ID,
+        userId: USER_ID,
+        showtimeId: SHOWTIME_ID,
+        seatIds: [SEAT_A, SEAT_B],
+        subtotalCents: 2000,
+        serviceFeeCents: 160,
+        totalCents: 2160,
+        currency: "USD",
+        holdExpiresAt: new Date("2026-12-20T10:10:00.000Z"),
+      }),
+      status: "paid" as const,
+    };
+    const result = await makeService({
+      repository: makeRepository({ findOrderForUser: vi.fn(async () => paid) }),
+      ticketSigner: signer,
+    }).getOrder({ userId: USER_ID, orderId: ORDER_ID });
+
+    expect(result.status).toBe("paid");
+    expect(result.ticketToken).toEqual(expect.any(String));
+    await expect(signer.verify(result.ticketToken ?? "")).resolves.toMatchObject({
+      status: "valid",
+      claims: {
+        orderId: ORDER_ID,
+        showtimeId: SHOWTIME_ID,
+        seatCount: 2,
+        exp: Math.floor(new Date("2026-12-22T10:00:00.000Z").getTime() / 1000),
+      },
+    });
   });
 
   it("cancels a pending order and releases its holds", async () => {

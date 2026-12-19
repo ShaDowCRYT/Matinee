@@ -58,6 +58,12 @@ export function isRealDateString(value: string): boolean {
   );
 }
 
+export function addDaysToDate(date: Date, days: number): Date {
+  const result = new Date(date.getTime());
+  result.setUTCDate(result.getUTCDate() + days);
+  return result;
+}
+
 export function addDays(date: string, days: number): string {
   const { year, month, day } = parseDateString(date);
   const result = new Date(Date.UTC(year, month - 1, day + days));

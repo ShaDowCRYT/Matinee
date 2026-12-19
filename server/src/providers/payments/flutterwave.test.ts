@@ -60,6 +60,59 @@ describe("flutterwave adapter", () => {
     expect(verified).toMatchObject({ txRef, amountCents: 5000, currency: "USD" });
   });
 
+  it("calls the refund endpoint and records the provider response", async () => {
+    const fetchImpl = vi.fn(async () => new Response(JSON.stringify({
+      status: "success",
+      message: "Transaction refund initiated",
+      data: { id: 8612, flw_ref: "URF-1", status: "completed" },
+    }), { status: 200 })) as unknown as typeof fetch;
+    const provider = createFlutterwaveProvider({ secretKey: "sk", secretHash: "sh", fetchImpl });
+
+    const result = await provider.refundTransaction({
+      providerTxId: "123456",
+      amountCents: 2160,
+      currency: "USD",
+      reason: "late_webhook_seat_taken",
+    });
+
+    expect(result).toEqual({
+      providerRef: "8612",
+      status: "success",
+      message: "Transaction refund initiated",
+    });
+    const [url, init] = (fetchImpl as unknown as ReturnType<typeof vi.fn>).mock.calls[0] as [
+      string,
+      RequestInit,
+    ];
+    expect(url).toBe("https://api.flutterwave.com/v3/transactions/123456/refund");
+    expect(init.method).toBe("POST");
+    expect(JSON.parse(String(init.body))).toEqual({
+      amount: "21.60",
+      comments: "late_webhook_seat_taken",
+    });
+  });
+
+  it("reports a rejected refund without hiding the provider message", async () => {
+    const fetchImpl = vi.fn(async () => new Response(JSON.stringify({
+      status: "error",
+      message: "Refund not allowed",
+    }), { status: 400 })) as unknown as typeof fetch;
+    const provider = createFlutterwaveProvider({ secretKey: "sk", secretHash: "sh", fetchImpl });
+
+    const result = await provider.refundTransaction({
+      providerTxId: "123456",
+      amountCents: 2160,
+      currency: "USD",
+      reason: "showtime_cancelled",
+    });
+
+    expect(result).toEqual({
+      providerRef: "unknown",
+      status: "error",
+      message: "Refund not allowed",
+    });
+  });
+
   it("maps provider failures to a stable 503 code", async () => {
     const fetchImpl = vi.fn(async () => new Response("bad", { status: 500 })) as unknown as typeof fetch;
     const provider = createFlutterwaveProvider({ secretKey: "sk", secretHash: "sh", fetchImpl });

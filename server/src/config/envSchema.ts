@@ -1,4 +1,4 @@
-// Copied from rota: server/src/config/envSchema.ts (9eb0544). Changes: Phase 0 variables only; PORT default 3100.
+// Copied from rota: server/src/config/envSchema.ts (9eb0544). Changes: Phase 0 variables, Phase 5 payment and ticket settings; PORT default 3100.
 import { z } from "zod";
 
 const emptyToUndefined = (value: unknown): unknown =>
@@ -108,6 +108,14 @@ export const envSchema = z.object({
     emptyToUndefined,
     z.string().trim().min(32, "JWT_ACCESS_SECRET must be at least 32 characters").optional(),
   ),
+  TICKET_SIGNING_SECRET: z.preprocess(
+    emptyToUndefined,
+    z
+      .string()
+      .trim()
+      .min(32, "TICKET_SIGNING_SECRET must be at least 32 characters")
+      .optional(),
+  ),
   TMDB_API_READ_TOKEN: z.preprocess(emptyToUndefined, z.string().trim().min(1).optional()),
   TMDB_BASE_URL: z.preprocess(
     emptyToUndefined,
@@ -176,6 +184,11 @@ export function parseEnvironment(values: NodeJS.ProcessEnv): Environment {
   if (env.NODE_ENV === "production" && env.JWT_ACCESS_SECRET === undefined) {
     throw new EnvironmentError(
       "Invalid environment configuration:\nJWT_ACCESS_SECRET is required in production",
+    );
+  }
+  if (env.NODE_ENV === "production" && env.TICKET_SIGNING_SECRET === undefined) {
+    throw new EnvironmentError(
+      "Invalid environment configuration:\nTICKET_SIGNING_SECRET is required in production",
     );
   }
   if (env.NODE_ENV === "production" && env.TMDB_API_READ_TOKEN === undefined) {
