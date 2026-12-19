@@ -16,6 +16,7 @@ import type {
   PaymentApplyOutcome,
   PaymentOrder,
   PaymentRepository,
+  RefundOutcome,
   WebhookEventRow,
 } from "./types.js";
 import { createPaymentsWebhookRouter } from "./webhook.js";
@@ -83,6 +84,18 @@ class FakePaymentRepository implements PaymentRepository {
 
   async markOrderFailed(): Promise<PaymentOrder | undefined> {
     return undefined;
+  }
+
+  async listBookedSeatIds(): Promise<string[]> {
+    return [];
+  }
+
+  async markOrderRefundPending(): Promise<PaymentApplyOutcome> {
+    return { status: "late_refunded", seatIds: [] };
+  }
+
+  async markOrderRefunded(): Promise<RefundOutcome> {
+    return { status: "missing" };
   }
 }
 

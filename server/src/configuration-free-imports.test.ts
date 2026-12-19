@@ -1,4 +1,4 @@
-// Copied from rota: server/src/configuration-free-imports.test.ts (9eb0544). Changes: Phase 0 module set, Phase 4 settings, and Phase 5a orders/payments modules.
+// Copied from rota: server/src/configuration-free-imports.test.ts (9eb0544). Changes: Phase 0 module set, Phase 4 settings, Phase 5a orders/payments modules, and Phase 5b tickets/admin modules.
 import { dirname, join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
@@ -21,6 +21,7 @@ const settings = [
   "SERVICE_FEE_MIN_CENTS",
   "FLUTTERWAVE_SECRET_KEY",
   "FLUTTERWAVE_SECRET_HASH",
+  "TICKET_SIGNING_SECRET",
 ] as const;
 
 const saved = new Map<string, string | undefined>();
@@ -43,6 +44,9 @@ const modules = [
   "modules/orders/state.ts",
   "modules/orders/service.ts",
   "modules/orders/routes.ts",
+  "modules/admin/repository.ts",
+  "modules/admin/routes.ts",
+  "modules/admin/service.ts",
   "modules/payments/schema.ts",
   "modules/payments/types.ts",
   "modules/payments/repository.ts",
@@ -52,6 +56,10 @@ const modules = [
   "modules/payments/worker.ts",
   "jobs/paymentsQueue.ts",
   "jobs/paymentsQueueAdapter.ts",
+  "lib/tickets.ts",
+  "modules/tickets/repository.ts",
+  "modules/tickets/routes.ts",
+  "modules/tickets/service.ts",
   "providers/payments/types.ts",
   "providers/payments/flutterwave.ts",
   "providers/payments/fake.ts",

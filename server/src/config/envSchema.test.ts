@@ -1,7 +1,7 @@
-// Copied from rota: server/src/config/envSchema.test.ts (9eb0544). Changes: Phase 0 variables and tests only; PORT default 3100.
+// Copied from rota: server/src/config/envSchema.test.ts (9eb0544). Changes: Phase 0 variables, Phase 5b ticket secret tests; PORT default 3100.
 import { describe, expect, it } from "vitest";
 
-import { envSchema } from "./envSchema.js";
+import { envSchema, EnvironmentError, parseEnvironment } from "./envSchema.js";
 
 const baseEnv = {
   NODE_ENV: "test",
@@ -88,6 +88,42 @@ describe("Phase 5a payment settings", () => {
     expect(envSchema.safeParse({ ...baseEnv, SERVICE_FEE_PERCENT: "-1" }).success).toBe(false);
     expect(envSchema.safeParse({ ...baseEnv, SERVICE_FEE_PERCENT: "101" }).success).toBe(false);
     expect(envSchema.safeParse({ ...baseEnv, SERVICE_FEE_MIN_CENTS: "10.5" }).success).toBe(false);
+  });
+});
+
+describe("Phase 5b ticket secret", () => {
+  const productionEnv = {
+    ...baseEnv,
+    NODE_ENV: "production",
+    JWT_ACCESS_SECRET: "production-jwt-secret-12345678901234567890",
+    TMDB_API_READ_TOKEN: "tmdb-token",
+    PUBLIC_API_URL: "https://api.example.com",
+    FLUTTERWAVE_SECRET_KEY: "flutterwave-key",
+    FLUTTERWAVE_SECRET_HASH: "flutterwave-hash",
+  };
+
+  it("is optional in test and development", () => {
+    expect(envSchema.parse(baseEnv).TICKET_SIGNING_SECRET).toBeUndefined();
+    expect(
+      envSchema.parse({ ...baseEnv, TICKET_SIGNING_SECRET: "ticket-secret-12345678901234567890" })
+        .TICKET_SIGNING_SECRET,
+    ).toBe("ticket-secret-12345678901234567890");
+  });
+
+  it("is required in production", () => {
+    expect(() => parseEnvironment(productionEnv)).toThrow(EnvironmentError);
+    expect(() =>
+      parseEnvironment({
+        ...productionEnv,
+        TICKET_SIGNING_SECRET: "production-ticket-secret-12345678901234567890",
+      }),
+    ).not.toThrow();
+  });
+
+  it("rejects a short ticket secret", () => {
+    expect(
+      envSchema.safeParse({ ...baseEnv, TICKET_SIGNING_SECRET: "too-short" }).success,
+    ).toBe(false);
   });
 });
 
