@@ -1,0 +1,135 @@
+SUPERSEDED DIRECT PROVIDER ATTEMPT (kept for history; not sufficient as Phase 5b proof)
+mode=provider_refund_attempt
+script=refunds-check
+order=c25dbba7...
+orderStatus=paid
+providerTxId=10676531...
+amountCents=1296
+currency=USD
+providerStatus=success
+providerRef=127172...
+providerMessage=Transaction refund initiated
+REFUND_STUCK=no
+refundLedgerRows=0
+stateChange=none (direct provider attempt only)
+This direct attempt did not exercise Matinee's cancel endpoint, refund queue, refund worker, order state transition, or ledger. It is not accepted as the Phase 5b proof.
+
+PROOFS A-D (AUTOMATED TEST OUTPUT)
+proof=a_expiry
+command=npm test -- --reporter=verbose src/modules/orders/expiryWorker.test.ts -t "expires a pending order past hold time and releases holds"
+output=orders expiry worker > expires a pending order past hold time and releases holds
+stateChange=pending_payment -> expired reason=hold_expired
+holdOutcome=RELEASED for both seats
+result=passed
+
+proof=b_late_honoured
+command=npm test -- --reporter=verbose src/modules/payments/worker.test.ts -t "late webhook"
+output=payment webhook worker > honours a late webhook when the database and Redis both show free seats
+stateChange=expired -> paid
+result=passed
+
+proof=c_late_refunded
+command=npm test -- --reporter=verbose src/modules/payments/worker.test.ts -t "late webhook"
+output=payment webhook worker > refunds a late webhook when Redis shows a seat held by another user
+output=payment webhook worker > refunds a late webhook when the database already has a booking
+stateChange=expired -> refund_pending reason=late_webhook_seat_taken
+result=passed
+
+proof=d_ticket_valid_and_tampered
+command=npm test -- --reporter=verbose src/modules/tickets/service.test.ts -t "verifies a valid ticket|reports a tampered token"
+output=tickets service > verifies a valid ticket and returns the prompt shape
+output=tickets service > reports a tampered token as invalid
+result=passed
+
+PROOF E-G (REAL PIPELINE, FRESH PAID TEST ORDER)
+script=refunds-check-pipeline
+order=c08ff4e8...
+showtime=ec88d1b4...
+amountCents=2592
+currency=USD
+cancelEndpointStatus=200
+cancelResponse=cancelled
+refundCount=1
+refundJobId=refund-c08ff4e8...
+jobStateAfterCancel=waiting
+orderStatusAfterCancel=refund_pending
+providerCalls=1
+providerStatus=success
+providerRef=127223...
+providerMessage=Transaction refund initiated
+orderStatusFinal=refunded
+REFUND_STUCK=no
+ledger=charge amountCents=2592 ref=10681666... idempotencyRef=c08ff4e8...:charge
+ledger=refund amountCents=-2592 ref=127223... idempotencyRef=c08ff4e8...:refund
+ledgerSumCents=0
+verifyEndpointStatus=200
+ticketValid=false
+ticketReason=SHOWTIME_CANCELLED
+secondCancelEndpointStatus=200
+secondCancelRefundCount=0
+orderStatusAfterSecondCancel=refunded
+ledgerRowsAfterSecondCancel=2
+refundJobIdAfterSecondCancel=refund-c08ff4e8...
+
+This proof called the real login, order, admin cancel, and admin ticket verify HTTP endpoints. The cancel endpoint queued the real BullMQ job. The real refund worker called Flutterwave TEST mode once and wrote the append-only negative ledger row. No secret key, access token, ticket token, full payment payload, or card data is printed.
+
+TICKET TOKEN SCOPE
+command=npm test -- --reporter=verbose src/modules/tickets/service.test.ts -t "includes a ticket token only for paid tickets"
+output=tickets service > includes a ticket token only for paid tickets
+result=passed
+rule=GET /me/tickets returns ticketToken only when status is paid; refund_pending and refunded tickets omit it.
+
+PROOF B-FINISH (REAL WEBHOOK, SAME ORDER)
+script=checkout-check finish
+order=2b0834b8...
+txId=10682442...
+wrongHashStatus=401
+webhookStatus=200
+orderStatus=paid
+bookings=C15,C14
+ledgerCount=1
+ledger type=charge amountCents=1296 providerRef=106824... idempotencyRef=2b0834b8...:charge
+holdsGone=true
+soldSeatCountForShowtime=2
+replayWebhookStatus=200
+ledgerCountAfterReplay=1
+
+PROOF E-G (REAL PIPELINE, FRESH PAID TEST ORDER - THIS RUN)
+script=refunds-check-pipeline
+order=2b0834b8...
+showtime=f95563f2...
+amountCents=1296
+currency=USD
+cancelEndpointStatus=200
+cancelResponse=cancelled
+refundCount=1
+refundJobId=refund-2b0834b8...
+jobStateAfterCancel=waiting
+orderStatusAfterCancel=refund_pending
+providerCalls=1
+providerStatus=success
+providerRef=127266...
+providerMessage=Transaction refund initiated
+orderStatusFinal=refunded
+REFUND_STUCK=no
+ledger=charge amountCents=1296 ref=10682442... idempotencyRef=2b0834b8...:charge
+ledger=refund amountCents=-1296 ref=127266... idempotencyRef=2b0834b8...:refund
+ledgerSumCents=0
+verifyEndpointStatus=200
+ticketValid=false
+ticketReason=SHOWTIME_CANCELLED
+secondCancelEndpointStatus=200
+secondCancelRefundCount=0
+orderStatusAfterSecondCancel=refunded
+ledgerRowsAfterSecondCancel=2
+refundJobIdAfterSecondCancel=refund-2b0834b8...
+
+This run used a fresh checkout:check start order paid via real Flutterwave test checkout (tx 10682442...), then real webhook finish, then real admin cancel/ticket-verify endpoints and real refund worker calling Flutterwave TEST refund once. No secrets/tokens/full payloads logged.
+
+PAY-8 TEST MAPPING (updated)
+- late, free seats -> paid: "honours a late webhook when the database and Redis both show free seats"
+- late, only Redis hold on a seat belongs to SAME user -> paid: "honours a late webhook when the only Redis hold on a seat belongs to the same user"
+- late, seat held by ANOTHER user -> refunded: "refunds a late webhook when Redis shows a seat held by another user"
+- late, seat already booked in DB -> refunded: "refunds a late webhook when the database already has a booking"
+- unique/booking conflict -> refund path: "refunds a payment when the booking constraint rejects a seat"
+- replay does nothing (same order): "processes two events for the same order only once" (+ real finish proof replayWebhookStatus=200, ledgerCountAfterReplay=1)
