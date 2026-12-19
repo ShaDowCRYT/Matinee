@@ -44,3 +44,11 @@ Built a near-real-time seat availability endpoint with a 3-second polling interv
 Added comprehensive logging, race-condition protection, documentation, and proof files. All 12 verification checks passed, with 115 server tests and 8 app tests passing.
 
 In short: Matinee can now temporarily reserve seats, prevent two users from holding the same seat, and display updated seat availability. Phase 4 is complete but not yet committed.
+
+## 2026-12-19: Phase 5b, expiry refunds and tickets
+
+Phase 5b implemented automatic order expiry, hold release, late-payment handling, and automated refunds through Flutterwave. Late payments only proceed when seats are still available; otherwise, refunds are queued.
+
+Added signed QR tickets with verification, admin showtime cancellation, automatic refunds for affected paid orders, and paginated /me/tickets.
+
+Real checkout-to-refund proof passed, and all 12 verification checks passed. Phase 5b is complete but has not been pushed.
