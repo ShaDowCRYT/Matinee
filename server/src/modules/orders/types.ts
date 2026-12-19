@@ -93,6 +93,16 @@ export interface OrderResponse {
     startsAt: string;
     status: "scheduled" | "cancelled";
   };
+  ticketToken?: string;
+}
+
+export interface ExpirableOrder {
+  id: string;
+  userId: string;
+  showtimeId: string;
+  status: OrderStatus;
+  holdExpiresAt: Date;
+  seatIds: string[];
 }
 
 export interface OrdersRepository {
@@ -102,5 +112,8 @@ export interface OrdersRepository {
   hasOpenOrder(userId: string, showtimeId: string): Promise<boolean>;
   createOrder(input: CreateOrderInput): Promise<OrderRecord>;
   findOrderForUser(orderId: string, userId: string): Promise<OrderRecord | undefined>;
+  findOrderById(orderId: string): Promise<OrderRecord | undefined>;
   markOrderFailed(orderId: string): Promise<OrderRecord | undefined>;
+  markOrderExpired(orderId: string, now: Date): Promise<OrderRecord | undefined>;
+  listExpiredPendingOrders(now: Date, limit: number): Promise<ExpirableOrder[]>;
 }

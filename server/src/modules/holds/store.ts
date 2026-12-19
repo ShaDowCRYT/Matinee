@@ -12,6 +12,7 @@ export type RefreshResult = "REFRESHED" | "NOT_OWNER";
 export interface HoldStoreRedis extends RedisLike {
   mget(keys: string[]): Promise<(string | null)[]>;
   pttl(key: string): Promise<number>;
+  keys(pattern: string): Promise<string[]>;
 }
 
 export interface HoldStoreOptions {
@@ -77,6 +78,19 @@ end
 redis.call("DEL", holdKey)
 redis.call("SREM", userSetKey, seatId)
 return "RELEASED"
+`;
+
+const DELETE_SHOWTIME_HOLDS_SCRIPT = `
+local deleted = 0
+for i = 1, #KEYS do
+  local owner = redis.call("GET", KEYS[i])
+  if owner then
+    redis.call("DEL", KEYS[i])
+    redis.call("SREM", "holds:user:" .. owner .. ":" .. ARGV[1], ARGV[i + 1])
+    deleted = deleted + 1
+  end
+end
+return deleted
 `;
 
 const REFRESH_SCRIPT = `
@@ -190,6 +204,16 @@ export function createHoldStore(options: HoldStoreOptions) {
       }
 
       return owners;
+    },
+
+    async deleteShowtimeHolds(showtimeId: string): Promise<number> {
+      const holdKeys = await redis.keys(`hold:${showtimeId}:*`);
+      if (holdKeys.length === 0) {
+        return 0;
+      }
+      const seatIds = holdKeys.map((key) => key.slice(`hold:${showtimeId}:`.length));
+      const result = await redis.eval(DELETE_SHOWTIME_HOLDS_SCRIPT, holdKeys, [showtimeId, ...seatIds]);
+      return Number(result);
     },
 
     async readHoldTtls(

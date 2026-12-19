@@ -3,6 +3,8 @@ import { randomUUID } from "node:crypto";
 import type { Database } from "../../db/client.js";
 import { HttpError, getErrorMessage } from "../../lib/errors.js";
 import { logger } from "../../lib/logger.js";
+import { addDaysToDate } from "../catalogue/dates.js";
+import type { TicketSigner } from "../../lib/tickets.js";
 import type { HoldStore } from "../holds/store.js";
 import type { PaymentProvider } from "../../providers/payments/types.js";
 import { beginIdempotentRequest, type IdempotencyRepository } from "./idempotency.js";
@@ -14,13 +16,16 @@ import type {
   OrderResponse,
   OrdersRepository,
 } from "./types.js";
+import type { OrdersQueue } from "../../jobs/ordersQueueAdapter.js";
 
 export interface OrdersServiceOptions extends PricingSettings {
   db: Database;
   repository: OrdersRepository;
   idempotencyRepository: IdempotencyRepository;
   holdStore: HoldStore;
+  ticketSigner?: TicketSigner;
   provider?: PaymentProvider;
+  queue?: OrdersQueue;
   publicApiUrl?: string;
   holdTtlSeconds: number;
   currency: string;
@@ -36,10 +41,22 @@ export interface CheckoutInput {
   requestId?: string;
 }
 
-function toOrderResponse(order: OrderRecord): OrderResponse {
+async function toOrderResponse(
+  order: OrderRecord,
+  ticketSigner?: TicketSigner,
+): Promise<OrderResponse> {
   if (order.showtime === undefined) {
     throw new Error("Order showtime summary is required");
   }
+  const ticketToken =
+    order.status === "paid" && ticketSigner !== undefined
+      ? await ticketSigner.sign({
+          orderId: order.id,
+          showtimeId: order.showtime.id,
+          seatCount: order.seats.length,
+          expiresAt: addDaysToDate(order.showtime.startsAt, 1),
+        })
+      : undefined;
   return {
     orderId: order.id,
     showtimeId: order.showtimeId,
@@ -57,6 +74,7 @@ function toOrderResponse(order: OrderRecord): OrderResponse {
       startsAt: order.showtime.startsAt.toISOString(),
       status: order.showtime.status,
     },
+    ...(ticketToken === undefined ? {} : { ticketToken }),
   };
 }
 
@@ -80,6 +98,7 @@ export function createOrdersService(options: OrdersServiceOptions) {
     currency,
   } = options;
   const now = options.now ?? (() => new Date());
+  const queue = options.queue;
 
   function assertPaymentsReady(): { provider: PaymentProvider; publicApiUrl: string } {
     if (options.provider === undefined || options.publicApiUrl === undefined) {
@@ -334,6 +353,18 @@ export function createOrdersService(options: OrdersServiceOptions) {
         200,
         response,
       );
+      if (queue !== undefined) {
+        const delayMs = Math.max(0, order.holdExpiresAt.getTime() - now().getTime());
+        try {
+          await queue.enqueueExpireOrder({ orderId: order.id }, { delayMs });
+        } catch (error) {
+          logger.warn("expire order job enqueue failed", {
+            orderId: order.id,
+            requestId: input.requestId ?? null,
+            error: getErrorMessage(error),
+          });
+        }
+      }
       return response;
     } catch (error) {
       if (!cleanupDone && !providerSucceeded) {
@@ -371,7 +402,7 @@ export function createOrdersService(options: OrdersServiceOptions) {
       if (order === undefined) {
         throw new HttpError(404, "Order not found", "ORDER_NOT_FOUND");
       }
-      return toOrderResponse(order);
+      return toOrderResponse(order, options.ticketSigner);
     },
 
     async cancelOrder(input: {
@@ -384,7 +415,7 @@ export function createOrdersService(options: OrdersServiceOptions) {
         throw new HttpError(404, "Order not found", "ORDER_NOT_FOUND");
       }
       if (order.status === "failed") {
-        return toOrderResponse(order);
+        return toOrderResponse(order, options.ticketSigner);
       }
       if (order.status !== "pending_payment") {
         throw new HttpError(409, "Order cannot be cancelled", "ORDER_NOT_CANCELLABLE");
@@ -404,7 +435,7 @@ export function createOrdersService(options: OrdersServiceOptions) {
         requestId: input.requestId,
       });
       const updated = await repository.findOrderForUser(order.id, input.userId);
-      return toOrderResponse(updated ?? order);
+      return toOrderResponse(updated ?? order, options.ticketSigner);
     },
   };
 }

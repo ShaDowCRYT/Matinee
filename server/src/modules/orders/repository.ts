@@ -1,10 +1,11 @@
-import { and, eq, inArray } from "drizzle-orm";
+import { and, eq, inArray, lt } from "drizzle-orm";
 
 import type { Database } from "../../db/client.js";
 import { runInTransaction } from "../../db/transaction.js";
 import { bookings, orderSeats, orders, seats, showtimes } from "../../db/schema.js";
 import type {
   CreateOrderInput,
+  ExpirableOrder,
   OrderRecord,
   OrderSeatSummary,
   OrderShowtimeSummary,
@@ -185,6 +186,52 @@ export function createOrdersRepository(db: Database): OrdersRepository {
         loadShowtimeSummary(row.showtimeId),
       ]);
       return toOrderRecord(row, seatIds, seatSummaries, showtimeSummary);
+    },
+
+    async findOrderById(orderId: string): Promise<OrderRecord | undefined> {
+      const rows = await db.select().from(orders).where(eq(orders.id, orderId)).limit(1);
+      const row = rows[0];
+      if (row === undefined) {
+        return undefined;
+      }
+      return toOrderRecord(row, await loadSeatIds(orderId));
+    },
+
+    async markOrderExpired(orderId: string, now: Date): Promise<OrderRecord | undefined> {
+      const rows = await db
+        .update(orders)
+        .set({ status: "expired", updatedAt: now })
+        .where(
+          and(
+            eq(orders.id, orderId),
+            eq(orders.status, "pending_payment"),
+            lt(orders.holdExpiresAt, now),
+          ),
+        )
+        .returning();
+      const row = rows[0];
+      if (row === undefined) {
+        return undefined;
+      }
+      return toOrderRecord(row, await loadSeatIds(orderId));
+    },
+
+    async listExpiredPendingOrders(now: Date, limit: number): Promise<ExpirableOrder[]> {
+      const rows = await db
+        .select()
+        .from(orders)
+        .where(and(eq(orders.status, "pending_payment"), lt(orders.holdExpiresAt, now)))
+        .limit(limit);
+      return Promise.all(
+        rows.map(async (row) => ({
+          id: row.id,
+          userId: row.userId,
+          showtimeId: row.showtimeId,
+          status: row.status as OrderStatus,
+          holdExpiresAt: row.holdExpiresAt,
+          seatIds: await loadSeatIds(row.id),
+        })),
+      );
     },
 
     async markOrderFailed(orderId: string): Promise<OrderRecord | undefined> {
