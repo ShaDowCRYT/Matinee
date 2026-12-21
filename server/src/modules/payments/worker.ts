@@ -4,6 +4,7 @@ import { deleteCacheKey } from "../../lib/cache.js";
 import { getErrorMessage } from "../../lib/errors.js";
 import { logger } from "../../lib/logger.js";
 import type { PaymentWebhookJobData } from "../../jobs/paymentsQueue.js";
+import { soldSeatsCacheKey } from "../holds/availability.js";
 import { applyVerifiedPayment } from "./paymentApply.js";
 import type { PaymentsWorkerDeps } from "./types.js";
 
@@ -85,7 +86,7 @@ export function createPaymentsWebhookWorker(
           });
         }
       }
-      await deleteCacheKey(deps.cacheStore, `seatmap:sold:${result.order.showtimeId}`);
+      await deleteCacheKey(deps.cacheStore, soldSeatsCacheKey(result.order.showtimeId));
     }
 
     await deps.repository.markEventProcessed(eventKey);

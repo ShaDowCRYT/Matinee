@@ -1,4 +1,4 @@
-import { HttpError, getErrorMessage } from "../../lib/errors.js";
+﻿import { HttpError, getErrorMessage } from "../../lib/errors.js";
 import { logger } from "../../lib/logger.js";
 import { createAvailabilityService, type AvailabilityService } from "./availability.js";
 import type { HoldStore } from "./store.js";
@@ -42,6 +42,26 @@ export function createHoldsService(options: HoldsServiceOptions) {
       showtimeId: input.showtimeId,
       seatId: input.seatId,
     });
+  }
+
+  async function refreshAdmissionBestEffort(input: {
+    userId: string;
+    showtimeId: string;
+    requestId?: string;
+  }): Promise<void> {
+    if (admission.refresh === undefined) {
+      return;
+    }
+    try {
+      await admission.refresh(input.userId, input.showtimeId);
+    } catch (error) {
+      logger.warn("admission refresh failed", {
+        requestId: input.requestId ?? null,
+        userId: input.userId,
+        showtimeId: input.showtimeId,
+        error: getErrorMessage(error),
+      });
+    }
   }
 
   async function createHold(input: {
@@ -103,10 +123,18 @@ export function createHoldsService(options: HoldsServiceOptions) {
     }
 
     logOutcome({ ...input, outcome: result.status });
-    return {
+    const response = {
       status: result.status === "OK" ? 201 : 200,
       body: { seatId: input.seatId, expiresAt: result.expiresAt.toISOString() },
     };
+    if (response.status === 201) {
+      await refreshAdmissionBestEffort({
+        userId: input.userId,
+        showtimeId: input.showtimeId,
+        requestId: input.requestId,
+      });
+    }
+    return response;
   }
 
   async function releaseHold(input: {
@@ -136,7 +164,7 @@ export function createHoldsService(options: HoldsServiceOptions) {
     }
   }
 
-  async function getAvailability(input: { showtimeId: string; userId?: string }) {
+  async function getAvailability(input: { showtimeId: string; userId?: string; requestId?: string }) {
     const showtime = await repository.findShowtime(input.showtimeId);
     if (showtime === undefined) {
       throw new HttpError(404, "Showtime not found", "SHOWTIME_NOT_FOUND");
@@ -151,12 +179,23 @@ export function createHoldsService(options: HoldsServiceOptions) {
     }
 
     try {
-      return await availability.getAvailability({
+      const result = await availability.getAvailability({
         showtimeId: input.showtimeId,
         seatIds,
         userId: input.userId,
       });
+      if (input.userId !== undefined) {
+        await refreshAdmissionBestEffort({
+          userId: input.userId,
+          showtimeId: input.showtimeId,
+          requestId: input.requestId,
+        });
+      }
+      return result;
     } catch (error) {
+      if (error instanceof HttpError) {
+        throw error;
+      }
       logger.warn("availability unavailable", {
         showtimeId: input.showtimeId,
         error: getErrorMessage(error),

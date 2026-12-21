@@ -1,0 +1,33 @@
+# Run: cd server; npx tsx scripts/phase6-api-check.ts (uses server/.env; forces REDIS_URL=redis://127.0.0.1:6390; expects API at http://127.0.0.1:3100).
+# Full output of npm run waiting-room:check (server), captured 2026-12-19.
+# Command: `$env:WAITING_ROOM_ACTIVE_LIMIT='2'; $env:WAITING_ROOM_ADMIT_PER_SECOND='1'; $env:WAITING_ROOM_ADMISSION_SECONDS='600'; npm run waiting-room:check`
+# Local Docker Redis only (127.0.0.1:6390). UUIDs are shortened to the first 8 characters. No tokens or secrets are present.
+
+> matinee-server@1.0.0 waiting-room:check
+> tsx scripts/waiting-room-check.ts
+
+showtime=fca932ce activeLimit=2 admitPerSecond=1 admissionSeconds=600
+a) ENTER: first=admitted second=admitted third=queued fourth=queued
+   thirdUser=04af0a92 position=1 estimatedWaitSeconds=1 pollAfterSeconds=3
+b) ADMIT RATE: beforeWait=queued after1s=admitted sameSecond=queued after2s=queued
+c) TTL: active=4200s queue=4200s last=4200s
+d) REFRESH: extended=true createdForNonOwner=false
+e) ADMISSION CHECK: owner=true nonOwner=false
+{"level":"error","message":"redis rate limit check failed","time":"2026-12-19T13:44:52.888Z","error":"redis down"}
+f) RATE LIMIT: firstTwo=allowed third=429/RATE_LIMITED Retry-After=60
+g) REDIS DOWN: rateLimit=503/RATE_LIMIT_UNAVAILABLE
+cleanup: redisKeys=4
+
+# Full output of npx tsx scripts/phase6-api-check.ts (server), captured 2026-12-21.
+# Command: `$env:WAITING_ROOM_ACTIVE_LIMIT='2'; $env:WAITING_ROOM_ADMIT_PER_SECOND='1'; $env:WAITING_ROOM_ADMISSION_SECONDS='600'; npm run dev`, then `npx tsx scripts/phase6-api-check.ts`
+# Real API on 127.0.0.1:3100 against local Docker Postgres 5440 and Redis 6390. Users were created through POST /auth/signup. UUIDs are shortened to the first 8 characters. No tokens, passwords, request bodies, or secrets are present.
+
+showtime=1fff3a19 A=34ab2d12 B=2bca27d2 C=0aee8900
+settings: activeLimit=2 admitPerSecond=1 admissionSeconds=600
+a) ENTER: A=200/admitted B=200/admitted C=200/queued position=1
+b) QUEUED HOLD: C=403/NOT_ADMITTED
+c) ADMIT RATE: A_LEAVE=204 C_AFTER_1000MS=200/admitted
+d) HOLD/RELEASE: HOLD=201/none RELEASE=204
+e) REENTER: C=200/admitted
+f) HOLD RATE: attempts=31 last=429/RATE_LIMITED Retry-After=60
+cleanup: redisKeys=12 users=3

@@ -1,4 +1,4 @@
-export interface ShowtimeForHold {
+﻿export interface ShowtimeForHold {
   id: string;
   screenId: string;
   status: "scheduled" | "cancelled";
@@ -28,6 +28,7 @@ export interface AdmissionDecision {
 
 export interface AdmissionChecker {
   check(userId: string, showtimeId: string): Promise<AdmissionDecision>;
+  refresh?(userId: string, showtimeId: string): Promise<void>;
 }
 
 export type HoldOutcome =

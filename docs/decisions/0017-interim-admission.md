@@ -20,6 +20,12 @@ HOLD-6 says a hold requires an active waiting-room admission for that showtime. 
 - Phase 6 replaces `createAllowAllAdmissionChecker()` with the real Redis waiting-room checker based on the same `AdmissionChecker` interface. The holds service, routes, and tests do not change.
 - Until Phase 6, no user is ever refused for lack of admission. This is a deliberate, documented gap, not a silent one.
 
+## Closed in Phase 6
+
+- The allow-all checker is no longer wired in `server/src/index.ts`. Holds now use `createRedisAdmissionChecker()` backed by the Phase 6 waiting room.
+- The `AdmissionChecker` interface gained an optional best-effort `refresh` method for the approved TRF-2 refresh option. This is recorded in `docs/decisions/0024-waiting-room.md`.
+- The old statement that holds code and tests do not change is no longer true: only the refresh option touched them; the atomic hold and release rules are unchanged.
+
 ## Consequences
 
 - HOLD-6 is honoured by construction: one code path, one interface, covered by a test.

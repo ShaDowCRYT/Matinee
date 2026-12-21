@@ -135,6 +135,31 @@ export const envSchema = z.object({
     emptyToUndefined,
     z.coerce.number().int().min(1).max(20).default(8),
   ),
+  WAITING_ROOM_ACTIVE_LIMIT: z.preprocess(
+    emptyToUndefined,
+    z.coerce.number().int().min(1).max(10_000).default(200),
+  ),
+  WAITING_ROOM_ADMIT_PER_SECOND: z.preprocess(
+    emptyToUndefined,
+    z.coerce.number().int().min(1).max(1000).default(5),
+  ),
+  WAITING_ROOM_ADMISSION_SECONDS: z.preprocess(
+    emptyToUndefined,
+    z.coerce.number().int().min(30).max(7200).default(600),
+  ),
+  MAX_INFLIGHT_REQUESTS: z.preprocess(
+    emptyToUndefined,
+    z.coerce.number().int().min(1).max(10_000).default(200),
+  ),
+  RATE_LIMIT_HOLD_USER_PER_MIN: z.preprocess(emptyToUndefined, z.coerce.number().int().min(1).max(10_000).default(30)),
+  RATE_LIMIT_HOLD_IP_PER_MIN: z.preprocess(emptyToUndefined, z.coerce.number().int().min(1).max(10_000).default(120)),
+  RATE_LIMIT_RELEASE_USER_PER_MIN: z.preprocess(emptyToUndefined, z.coerce.number().int().min(1).max(10_000).default(30)),
+  RATE_LIMIT_RELEASE_IP_PER_MIN: z.preprocess(emptyToUndefined, z.coerce.number().int().min(1).max(10_000).default(120)),
+  RATE_LIMIT_CHECKOUT_USER_PER_MIN: z.preprocess(emptyToUndefined, z.coerce.number().int().min(1).max(10_000).default(10)),
+  RATE_LIMIT_CHECKOUT_IP_PER_MIN: z.preprocess(emptyToUndefined, z.coerce.number().int().min(1).max(10_000).default(30)),
+  RATE_LIMIT_SEARCH_IP_PER_MIN: z.preprocess(emptyToUndefined, z.coerce.number().int().min(1).max(10_000).default(60)),
+  RATE_LIMIT_WR_ENTER_USER_PER_MIN: z.preprocess(emptyToUndefined, z.coerce.number().int().min(1).max(10_000).default(20)),
+  RATE_LIMIT_WR_ENTER_IP_PER_MIN: z.preprocess(emptyToUndefined, z.coerce.number().int().min(1).max(10_000).default(120)),
   SERVICE_FEE_PERCENT: z.preprocess(
     emptyToUndefined,
     z.coerce.number().int().min(0).max(100).default(8),

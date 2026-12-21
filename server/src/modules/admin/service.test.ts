@@ -180,6 +180,48 @@ describe("admin showtime cancellation", () => {
     expect(cache.deleted).toContain("catalogue:v1:showtimes:cinema:cinema-1:2026-12-20");
   });
 
+  it("invalidates showtime list and sold-seat cache keys on first cancel only", async () => {
+    const cache = fakeCache();
+    const result = {
+      showtimeId,
+      newlyCancelled: true,
+      screenId: "screen-1",
+      tmdbId: 100,
+      cinemaId: "cinema-1",
+      startsAt: new Date("2026-12-20T12:00:00Z"),
+      refundableOrders: [order()],
+      failedOrders: [],
+    };
+    const firstRepo: AdminRepository = {
+      async cancelShowtime() {
+        return result;
+      },
+    };
+    const secondRepo: AdminRepository = {
+      async cancelShowtime() {
+        return { ...result, newlyCancelled: false };
+      },
+    };
+    const holdStore = fakeHoldStore();
+    const queue = createFakeRefundQueue();
+    const service = createAdminService({ repository: firstRepo, queue, holdStore, cacheStore: cache.store });
+
+    await service.cancelShowtime({ showtimeId, adminUserId });
+    const firstPassDeleted = [...cache.deleted];
+
+    expect(firstPassDeleted).toContain(`seatmap:sold:${showtimeId}`);
+    expect(firstPassDeleted).toContain("catalogue:v1:showtimes:cinema:cinema-1:2026-12-20");
+    expect(firstPassDeleted).toContain("catalogue:v1:showtimes:movie:100:2026-12-20:7");
+
+    await createAdminService({
+      repository: secondRepo,
+      queue,
+      holdStore,
+      cacheStore: cache.store,
+    }).cancelShowtime({ showtimeId, adminUserId });
+    expect(cache.deleted).toEqual(firstPassDeleted);
+  });
+
   it("second cancel does not create new statuses or ledger rows and uses same refund job id", async () => {
     const refundable = [order()];
     const queue = createFakeRefundQueue();

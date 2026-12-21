@@ -22,7 +22,8 @@
     "catalogue:check": "tsx scripts/catalogue-check.ts",
     "holds:check": "tsx scripts/holds-check.ts",
     "checkout:check": "tsx scripts/checkout-check.ts",
-    "refunds:check": "tsx scripts/refunds-check.ts"
+    "refunds:check": "tsx scripts/refunds-check.ts",
+    "waiting-room:check": "tsx scripts/waiting-room-check.ts"
   },
   "keywords": [],
   "author": "",
