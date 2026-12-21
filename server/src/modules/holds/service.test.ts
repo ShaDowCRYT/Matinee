@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 
+import { HttpError } from "../../lib/errors.js";
 import { createHoldsService } from "./service.js";
 import type { HoldResult, RefreshResult, ReleaseResult } from "./store.js";
 import type { HoldsRepository } from "./types.js";
@@ -195,6 +196,79 @@ describe("holds service", () => {
     await expect(service.releaseHold({ userId: USER_ID, showtimeId: SHOWTIME_ID, seatId: SEAT_ID }))
       .rejects.toMatchObject({ status: 404, code: "HOLD_NOT_FOUND" });
   });
+
+  it("refreshes admission once after a successful hold", async () => {
+    const refresh = vi.fn(async () => undefined);
+    const service = createHoldsService({
+      repository: makeRepo(),
+      store: makeStore(),
+      admission: { check: async () => ({ admitted: true }), refresh },
+    });
+
+    const result = await service.createHold({ userId: USER_ID, showtimeId: SHOWTIME_ID, seatId: SEAT_ID, requestId: "req-1" });
+
+    expect(result.status).toBe(201);
+    expect(refresh).toHaveBeenCalledTimes(1);
+    expect(refresh).toHaveBeenCalledWith(USER_ID, SHOWTIME_ID);
+  });
+
+  it("does not refresh admission when the hold fails", async () => {
+    const refresh = vi.fn(async () => undefined);
+    const store = makeStore();
+    store.hold.mockResolvedValueOnce({ status: "TAKEN" });
+    const service = createHoldsService({
+      repository: makeRepo(),
+      store,
+      admission: { check: async () => ({ admitted: true }), refresh },
+    });
+
+    await expect(service.createHold({ userId: USER_ID, showtimeId: SHOWTIME_ID, seatId: SEAT_ID }))
+      .rejects.toMatchObject({ status: 409, code: "SEAT_TAKEN" });
+    expect(refresh).not.toHaveBeenCalled();
+  });
+
+  it("does not refresh admission when the hold fails with 403 NOT_ADMITTED", async () => {
+    const refresh = vi.fn(async () => undefined);
+    const service = createHoldsService({
+      repository: makeRepo(),
+      store: makeStore(),
+      admission: { check: async () => ({ admitted: false }), refresh },
+    });
+
+    await expect(service.createHold({ userId: USER_ID, showtimeId: SHOWTIME_ID, seatId: SEAT_ID }))
+      .rejects.toMatchObject({ status: 403, code: "NOT_ADMITTED" });
+    expect(refresh).not.toHaveBeenCalled();
+  });
+
+  it("does not refresh admission when the hold fails with 503 HOLDS_UNAVAILABLE", async () => {
+    const refresh = vi.fn(async () => undefined);
+    const service = createHoldsService({
+      repository: makeRepo(),
+      store: makeStore(),
+      admission: {
+        check: async () => { throw new HttpError(503, "Service unavailable", "HOLDS_UNAVAILABLE"); },
+        refresh,
+      },
+    });
+
+    await expect(service.createHold({ userId: USER_ID, showtimeId: SHOWTIME_ID, seatId: SEAT_ID }))
+      .rejects.toMatchObject({ status: 503, code: "HOLDS_UNAVAILABLE" });
+    expect(refresh).not.toHaveBeenCalled();
+  });
+
+  it("keeps 201 when admission refresh throws", async () => {
+    const refresh = vi.fn(async () => { throw new Error("redis down"); });
+    const service = createHoldsService({
+      repository: makeRepo(),
+      store: makeStore(),
+      admission: { check: async () => ({ admitted: true }), refresh },
+    });
+
+    const result = await service.createHold({ userId: USER_ID, showtimeId: SHOWTIME_ID, seatId: SEAT_ID });
+
+    expect(result.status).toBe(201);
+    expect(result.body.seatId).toBe(SEAT_ID);
+  });
 });
 
 describe("availability", () => {
@@ -257,5 +331,36 @@ describe("availability", () => {
     expect(result.myHolds).toEqual([]);
     expect(result.heldSeatIds.sort()).toEqual([SEAT_ID, OTHER_SEAT_ID].sort());
     expect(store.readHoldTtls).not.toHaveBeenCalled();
+  });
+
+  it("refreshes admission on availability for a signed-in user and not for a guest", async () => {
+    const refresh = vi.fn(async () => undefined);
+    const service = createHoldsService({
+      repository: makeRepo(),
+      store: makeStore(),
+      admission: { check: async () => ({ admitted: true }), refresh },
+      now: () => new Date("2026-01-01T00:00:00Z"),
+    });
+
+    await service.getAvailability({ showtimeId: SHOWTIME_ID, userId: USER_ID });
+    await service.getAvailability({ showtimeId: SHOWTIME_ID });
+
+    expect(refresh).toHaveBeenCalledTimes(1);
+    expect(refresh).toHaveBeenCalledWith(USER_ID, SHOWTIME_ID);
+  });
+
+  it("keeps availability 200 when admission refresh throws", async () => {
+    const refresh = vi.fn(async () => { throw new Error("redis down"); });
+    const service = createHoldsService({
+      repository: makeRepo(),
+      store: makeStore(),
+      admission: { check: async () => ({ admitted: true }), refresh },
+      now: () => new Date("2026-01-01T00:00:00Z"),
+    });
+
+    const result = await service.getAvailability({ showtimeId: SHOWTIME_ID, userId: USER_ID });
+
+    expect(result.showtimeId).toBe(SHOWTIME_ID);
+    expect(result.serverTime).toBe("2026-01-01T00:00:00.000Z");
   });
 });

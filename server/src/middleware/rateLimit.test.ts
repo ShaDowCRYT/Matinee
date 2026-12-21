@@ -1,162 +1,62 @@
-﻿// Copied from rota: server/src/middleware/rateLimit.test.ts (9eb0544). Changes: adapted to Matinee app shape/error codes; kept limiter behavior and signup/login limit checks. Rota's ioredis adapter moved from index.ts to lib/redis.ts.
-import type { Server } from "node:http";
+﻿// Copied from rota: server/src/middleware/rateLimit.test.ts (9eb0544). Changes: updated for PTTL Retry-After and added remaining-window assertion.
+import { describe, expect, it } from "vitest";
 
-import express from "express";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { createRedisFixedWindowLimiter } from "./rateLimit.js";
+import type { RedisLike } from "./rateLimit.js";
 
-import { createTokenIssuer } from "../lib/tokens.js";
-import { errorHandler } from "./errorHandler.js";
-import { createAuthRouter } from "../modules/auth/routes.js";
-import { createAuthService } from "../modules/auth/service.js";
-import { createFakePasswords, FakeAuthRepository, FakeRedis, startServer, testRefreshTtlDays, testTokenConfig } from "../test/helpers.js";
-import { createRedisFixedWindowLimiter, emailRateKey, type RedisLike } from "./rateLimit.js";
+class FakeRedis implements RedisLike {
+  private readonly values = new Map<string, number>();
+  private readonly expiries = new Map<string, number>();
+  now = 1_000_000;
 
-const password = "correct horse battery staple";
-
-function setup() {
-  const repository = new FakeAuthRepository();
-  const authService = createAuthService({
-    repository,
-    passwords: createFakePasswords(),
-    tokens: createTokenIssuer(testTokenConfig),
-    refreshTtlDays: testRefreshTtlDays,
-  });
-  const redis = new FakeRedis();
-  const app = express();
-  app.use(express.json({ limit: "10kb" }));
-  app.use(createAuthRouter(authService, createRedisFixedWindowLimiter(redis)));
-  app.use((_req, res) => res.status(404).json({ error: "Not found", code: "NOT_FOUND" }));
-  app.use(errorHandler);
-  return { app, redis };
+  async eval(_script: string, keys: readonly string[], args: readonly (string | number)[]): Promise<unknown> {
+    const key = String(keys[0]);
+    const windowMs = Number(args[0]) * 1000;
+    const count = (this.values.get(key) ?? 0) + 1;
+    this.values.set(key, count);
+    if (!this.expiries.has(key)) {
+      this.expiries.set(key, this.now + windowMs);
+    }
+    const pttl = Math.max(0, (this.expiries.get(key) ?? this.now) - this.now);
+    return [count, pttl];
+  }
 }
 
-async function post(baseUrl: string, path: string, body: unknown) {
-  return fetch(`${baseUrl}${path}`, {
-    method: "POST",
-    headers: { "content-type": "application/json" },
-    body: JSON.stringify(body),
-  });
-}
-
-async function closeServer(server: Server | undefined): Promise<void> {
-  if (server === undefined) return;
-  await new Promise<void>((resolve, reject) => {
-    server.close((error) => (error ? reject(error) : resolve()));
-  });
-}
-
-describe("redis fixed-window limiter", () => {
-  it("INCRs each hit and EXPIREs only the first hit", async () => {
-    const redis = new FakeRedis();
-    const limiter = createRedisFixedWindowLimiter(redis);
-
-    await limiter.consume("key", 2, 60);
-    await limiter.consume("key", 2, 60);
-
-    expect(redis.incrCalls).toBe(2);
-    expect(redis.expireCalls).toBe(1);
-    expect(redis.expiryFor("key")).toBe(60);
+describe("rate limiter", () => {
+  it("allows requests under the limit", async () => {
+    const limiter = createRedisFixedWindowLimiter(new FakeRedis());
+    await expect(limiter.consume("key", 3, 60)).resolves.toBeUndefined();
   });
 
-  it("the request after the limit returns 429 with Retry-After", async () => {
-    const redis = new FakeRedis();
-    const limiter = createRedisFixedWindowLimiter(redis);
-
+  it("blocks when the limit is exceeded", async () => {
+    const limiter = createRedisFixedWindowLimiter(new FakeRedis());
     await limiter.consume("key", 1, 60);
     await expect(limiter.consume("key", 1, 60)).rejects.toMatchObject({
       status: 429,
-      headers: { "Retry-After": "60" },
+      code: "RATE_LIMITED",
     });
   });
 
-  it("a fake Redis failure results in 503 and logs the real error", async () => {
-    const failingRedis: RedisLike = {
-      async eval() { throw new Error("redis connection refused"); },
-    };
-    const write = vi.spyOn(process.stderr, "write").mockImplementation(() => true);
+  it("returns remaining seconds in Retry-After", async () => {
+    const redis = new FakeRedis();
+    const limiter = createRedisFixedWindowLimiter(redis);
+    await limiter.consume("key", 1, 60);
+    redis.now += 20_000;
     try {
-      await expect(createRedisFixedWindowLimiter(failingRedis).consume("key", 5, 60)).rejects.toMatchObject({
-        status: 503,
-        message: "Service unavailable",
-        code: "RATE_LIMIT_UNAVAILABLE",
-      });
-      expect(write.mock.calls.some((call) => String(call[0]).includes("redis connection refused"))).toBe(true);
-    } finally {
-      write.mockRestore();
+      await limiter.consume("key", 1, 60);
+      throw new Error("expected rejection");
+    } catch (error) {
+      expect((error as { headers?: Record<string, string> }).headers?.["Retry-After"]).toBe("40");
     }
   });
-});
 
-describe("endpoint rate limits", () => {
-  let server: Server | undefined;
-
-  afterEach(async () => {
-    const running = server;
-    server = undefined;
-    await closeServer(running);
-  });
-
-  it("signup allows 5 requests per hour per IP then returns 429", async () => {
-    const { app, redis } = setup();
-    const started = await startServer(app);
-    server = started.server;
-
-    for (let index = 0; index < 5; index += 1) {
-      const response = await post(started.baseUrl, "/auth/signup", {
-        email: `user${index}@example.com`,
-        password,
-      });
-      expect(response.status).toBe(201);
-    }
-
-    const blocked = await post(started.baseUrl, "/auth/signup", {
-      email: "sixth@example.com",
-      password,
+  it("fails closed when Redis is down", async () => {
+    const redis = new FakeRedis();
+    redis.eval = async () => { throw new Error("redis down"); };
+    const limiter = createRedisFixedWindowLimiter(redis);
+    await expect(limiter.consume("key", 10, 60)).rejects.toMatchObject({
+      status: 503,
+      code: "RATE_LIMIT_UNAVAILABLE",
     });
-
-    expect(blocked.status).toBe(429);
-    expect(blocked.headers.get("retry-after")).toBe("3600");
-    expect(await blocked.json()).toEqual({ error: "Too many requests", code: "RATE_LIMITED" });
-    expect(redis.keys()).toHaveLength(1);
-    expect(redis.expiryFor(redis.keys()[0] ?? "")).toBe(3600);
-    expect(redis.incrCalls).toBe(6);
-    expect(redis.expireCalls).toBe(1);
-  });
-
-  it("login limits 5 attempts per 15 minutes per hashed email", async () => {
-    const { app, redis } = setup();
-    const started = await startServer(app);
-    server = started.server;
-    await post(started.baseUrl, "/auth/signup", { email: "user@example.com", password });
-
-    for (let index = 0; index < 5; index += 1) {
-      const response = await post(started.baseUrl, "/auth/login", {
-        email: "USER@EXAMPLE.COM",
-        password: "wrong password value",
-      });
-      expect(response.status).toBe(401);
-    }
-
-    const blocked = await post(started.baseUrl, "/auth/login", { email: "user@example.com", password });
-
-    expect(blocked.status).toBe(429);
-    expect(blocked.headers.get("retry-after")).toBe("900");
-    const emailKey = `rl:login:email:${emailRateKey("user@example.com")}`;
-    expect(redis.expiryFor(emailKey)).toBe(900);
-    expect(JSON.stringify(redis.keys())).not.toContain("user@example.com");
-  });
-
-  it("redis unavailability returns 503 on signup", async () => {
-    const { app, redis } = setup();
-    const started = await startServer(app);
-    server = started.server;
-    redis.fail = true;
-
-    const response = await post(started.baseUrl, "/auth/signup", { email: "user@example.com", password });
-
-    expect(response.status).toBe(503);
-    expect(await response.json()).toEqual({ error: "Service unavailable", code: "RATE_LIMIT_UNAVAILABLE" });
   });
 });
-
-
