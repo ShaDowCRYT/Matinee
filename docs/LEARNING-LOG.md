@@ -52,3 +52,11 @@ Phase 5b implemented automatic order expiry, hold release, late-payment handling
 Added signed QR tickets with verification, admin showtime cancellation, automatic refunds for affected paid orders, and paginated /me/tickets.
 
 Real checkout-to-refund proof passed, and all 12 verification checks passed. Phase 5b is complete but has not been pushed.
+
+## 2026-12-21: Phase 6, traffic control
+
+Phase 6 strengthened Matinee's traffic management by implementing waiting-room admission controls, route-level rate limits, and protection against excessive seat-hold requests.
+
+Implemented one-user-per-second admission, Redis failure handling, and safeguards preventing queued users from holding seats.
+
+Added real API proof, expanded automated tests, and verified that all 12 checks passed, including 281 server tests and 8 app tests.

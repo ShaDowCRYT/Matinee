@@ -9,7 +9,7 @@ Matinee is a cinema ticket booking app. Users browse films (data from TMDB, thro
 
 - Building: Mobile Task B, PRD Draft v1.0. The PRD is the source of truth. It lives at `docs/Matinee-PRD.md`.
 - If the PRD and this file disagree about what to build, stop and ask.
-- Current phase: **Phase 5b expiry, tickets and refunds. Phases 1 to 5a are done.**
+- Current phase: **Phase 6 traffic control. Phases 1 to 5b are done.**
 - Platform: Android development build only. The developer works on Windows in PowerShell.
 - The developer is a beginner. Before each step, explain it in simple English. Explain any new term in one line. Do one task at a time and wait for "ok" before the next.
 

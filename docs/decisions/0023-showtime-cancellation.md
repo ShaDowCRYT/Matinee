@@ -16,11 +16,11 @@ PAY-10 requires an admin action that cancels a showtime and refunds every paid o
 - Cancelling again safely retries stuck refunds: repeating the cancel changes no statuses and writes no ledger rows, but re-queues jobs for orders still `refund_pending`. BullMQ's fixed job ID and the ledger's unique idempotency reference make the repeat safe.
 - A queue failure returns 503 `REFUND_QUEUE_UNAVAILABLE`; a retry re-queues the same jobs. With no payment provider configured, cancellation returns 503 `PAYMENT_PROVIDER_UNAVAILABLE` before changing the database.
 - Only paid orders with a provider transaction ID are moved. The webhook worker always sets that ID when it marks an order paid.
-- Showtime-list cache invalidation on cancel belongs to TRF-5 (Phase 6) and is not built here.
+- Showtime-list cache invalidation on cancel was implemented here; Phase 6 added explicit coverage and records it under TRF-5.
 
 ## Consequences
 
 - Every paid order with a provider transaction ID gets a refund job when its showtime is cancelled, and the showtime status change cannot be separated from the order status change.
 - A retry cannot create a second refund or a second ledger row.
 - The endpoint is admin-only; the role is read from the primary database on every request.
-- Cached showtime lists can show a cancelled showtime for up to the Phase 6 cache TTL.
+- Cached showtime lists are invalidated on the first cancellation, so they do not keep showing a cancelled showtime for the cache TTL.
