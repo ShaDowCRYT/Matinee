@@ -1,4 +1,4 @@
-import { Router } from "express";
+﻿import { Router, type RequestHandler } from "express";
 
 import { HttpError } from "../../lib/errors.js";
 import { requireAuth } from "../../middleware/auth.js";
@@ -23,7 +23,7 @@ function parseOrBadRequest<T>(
   return parsed.data;
 }
 
-export function createOrdersRouter(service: OrdersService, authService: AuthService): Router {
+export function createOrdersRouter(service: OrdersService, authService: AuthService, options?: { checkoutUserLimit?: RequestHandler }): Router {
   const router = Router();
 
   router.get("/payments/return", (req, res) => {
@@ -32,7 +32,7 @@ export function createOrdersRouter(service: OrdersService, authService: AuthServ
     res.type("html").send(`<!doctype html><html><body><h1>Payment received. Return to Matinee to see your ticket.</h1><p>tx_ref: ${txRef}</p><p>transaction_id: ${transactionId}</p></body></html>`);
   });
 
-  router.post("/orders/checkout", requireAuth(authService), async (req, res, next) => {
+  router.post("/orders/checkout", requireAuth(authService), options?.checkoutUserLimit ?? ((_req, _res, next) => next()), async (req, res, next) => {
     try {
       if (req.user === undefined) {
         throw new HttpError(401, "Unauthorized", "UNAUTHORIZED");
@@ -89,3 +89,4 @@ export function createOrdersRouter(service: OrdersService, authService: AuthServ
 
   return router;
 }
+

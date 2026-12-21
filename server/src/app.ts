@@ -1,7 +1,6 @@
-// Copied from rota: server/src/app.ts (9eb0544). Changes: Phase 1 adds auth router wiring and health checks; Phase 5a adds webhook and orders router wiring; Phase 5b adds tickets and admin router wiring.
-import { randomUUID } from "node:crypto";
+﻿import { randomUUID } from "node:crypto";
 
-import express, { type Express, type Request, type Router } from "express";
+import express, { type Express, type Request, type RequestHandler, type Router } from "express";
 
 import { getErrorMessage } from "./lib/errors.js";
 import { logger } from "./lib/logger.js";
@@ -14,10 +13,13 @@ export interface AppDependencies {
   checkDatabase: DatabaseCheck;
   checkRedis: RedisCheck;
   trustProxyHops: number;
+  overloadGuard?: RequestHandler;
+  routeRateLimit?: RequestHandler;
   authRouter?: Router;
   moviesRouter?: Router;
   catalogueRouter?: Router;
   holdsRouter?: Router;
+  waitingRoomRouter?: Router;
   ordersRouter?: Router;
   ticketsRouter?: Router;
   adminRouter?: Router;
@@ -45,6 +47,10 @@ export function createApp(deps: AppDependencies): Express {
   app.disable("x-powered-by");
   if (deps.trustProxyHops > 0) {
     app.set("trust proxy", deps.trustProxyHops);
+  }
+
+  if (deps.overloadGuard) {
+    app.use(deps.overloadGuard);
   }
 
   if (deps.paymentsWebhookRouter) {
@@ -94,6 +100,10 @@ export function createApp(deps: AppDependencies): Express {
     res.status(503).json({ status: "error", ...dependencies });
   });
 
+  if (deps.routeRateLimit) {
+    app.use(deps.routeRateLimit);
+  }
+
   if (deps.authRouter) {
     app.use(deps.authRouter);
   }
@@ -105,6 +115,9 @@ export function createApp(deps: AppDependencies): Express {
   }
   if (deps.holdsRouter) {
     app.use(deps.holdsRouter);
+  }
+  if (deps.waitingRoomRouter) {
+    app.use(deps.waitingRoomRouter);
   }
   if (deps.ordersRouter) {
     app.use(deps.ordersRouter);

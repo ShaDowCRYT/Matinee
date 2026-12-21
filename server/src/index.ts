@@ -1,4 +1,4 @@
-﻿// Copied from rota: server/src/index.ts (9eb0544). Changes: Phase 1 wires auth and rate limiter; Phase 4 adds TMDB/holds; Phase 5a adds orders and payments wiring; Phase 5b adds expiry, refunds, tickets, and admin cancellation wiring.
+﻿// Copied from rota: server/src/index.ts (9eb0544). Changes: Phase 1 wires auth and rate limiter; Phase 4 adds TMDB/holds; Phase 5a adds orders and payments wiring; Phase 5b adds expiry, refunds, tickets, and admin cancellation wiring; Phase 6 adds waiting room, overload guard, and route rate limits.
 import { createApp } from "./app.js";
 import { env } from "./config/env.js";
 import { checkDatabase, closePool, getDatabase, getReadDatabase } from "./db/pool.js";
@@ -9,7 +9,8 @@ import { createTicketSigner } from "./lib/tickets.js";
 import { checkRedis, closeRedis, createRedisAdapter, getRedis } from "./lib/redis.js";
 import { initSentry } from "./lib/sentry.js";
 import { createTokenIssuer } from "./lib/tokens.js";
-import { createRedisFixedWindowLimiter } from "./middleware/rateLimit.js";
+import { createOverloadGuard } from "./middleware/overloadGuard.js";
+import { createFixedWindowRateLimiter, createRedisFixedWindowLimiter, hashRateLimitValue, rateLimitResponse } from "./middleware/rateLimit.js";
 import { createAuthRepository } from "./modules/auth/repository.js";
 import { createAuthRouter } from "./modules/auth/routes.js";
 import { createAuthService } from "./modules/auth/service.js";
@@ -23,11 +24,15 @@ import { createMoviesService } from "./modules/movies/service.js";
 import { createCatalogueRepository } from "./modules/catalogue/repository.js";
 import { createCatalogueRouter } from "./modules/catalogue/routes.js";
 import { createCatalogueService } from "./modules/catalogue/service.js";
-import { createAllowAllAdmissionChecker } from "./modules/holds/admission.js";
 import { createHoldsRepository } from "./modules/holds/repository.js";
 import { createHoldsRouter } from "./modules/holds/routes.js";
 import { createHoldsService } from "./modules/holds/service.js";
 import { createHoldStore } from "./modules/holds/store.js";
+import { createRedisAdmissionChecker } from "./modules/waitingRoom/admission.js";
+import { createWaitingRoomRepository } from "./modules/waitingRoom/repository.js";
+import { createWaitingRoomRouter } from "./modules/waitingRoom/routes.js";
+import { createWaitingRoomService } from "./modules/waitingRoom/service.js";
+import { createWaitingRoomStore } from "./modules/waitingRoom/store.js";
 import { createIdempotencyRepository } from "./modules/orders/idempotencyRepository.js";
 import { createOrdersRepository } from "./modules/orders/repository.js";
 import { createOrdersRouter } from "./modules/orders/routes.js";
@@ -48,6 +53,7 @@ import { createOrdersExpiryWorker } from "./modules/orders/expiryWorker.js";
 import { createRefundQueue, createRefundWorker } from "./jobs/refundsQueue.js";
 import { createRefundQueueAdapter } from "./jobs/refundsQueueAdapter.js";
 import { createPaymentsRefundWorker } from "./modules/payments/refundWorker.js";
+import type { RequestHandler } from "express";
 
 initSentry({ dsn: env.SENTRY_DSN, environment: env.NODE_ENV });
 
@@ -99,11 +105,93 @@ const holdStore = createHoldStore({
   maxSeatsPerShowtime: env.HOLD_MAX_SEATS_PER_SHOWTIME,
 });
 
+const waitingRoomStore = createWaitingRoomStore({
+  redis: {
+    eval: redisAdapter.eval,
+    zscore: (key: string, member: string) => redis.zscore(key, member),
+  },
+  activeLimit: env.WAITING_ROOM_ACTIVE_LIMIT,
+  admitPerSecond: env.WAITING_ROOM_ADMIT_PER_SECOND,
+  admissionSeconds: env.WAITING_ROOM_ADMISSION_SECONDS,
+});
+const waitingRoomService = createWaitingRoomService({
+  repository: createWaitingRoomRepository(getDatabase()),
+  store: waitingRoomStore,
+  admitPerSecond: env.WAITING_ROOM_ADMIT_PER_SECOND,
+});
+
 const holdsService = createHoldsService({
   repository: createHoldsRepository(getDatabase(), getDatabase()),
   store: holdStore,
-  admission: createAllowAllAdmissionChecker(),
+  admission: createRedisAdmissionChecker(waitingRoomStore),
   cacheStore,
+});
+
+function makeLimiter(name: string, limit: number, windowSeconds: number) {
+  return createFixedWindowRateLimiter({ redis: redisAdapter, windowSeconds, limit, name, failClosed: true });
+}
+const holdIpLimiter = makeLimiter("hold:ip", env.RATE_LIMIT_HOLD_IP_PER_MIN, 60);
+const holdUserLimiter = makeLimiter("hold:user", env.RATE_LIMIT_HOLD_USER_PER_MIN, 60);
+const releaseIpLimiter = makeLimiter("release:ip", env.RATE_LIMIT_RELEASE_IP_PER_MIN, 60);
+const releaseUserLimiter = makeLimiter("release:user", env.RATE_LIMIT_RELEASE_USER_PER_MIN, 60);
+const checkoutIpLimiter = makeLimiter("checkout:ip", env.RATE_LIMIT_CHECKOUT_IP_PER_MIN, 60);
+const checkoutUserLimiter = makeLimiter("checkout:user", env.RATE_LIMIT_CHECKOUT_USER_PER_MIN, 60);
+const searchIpLimiter = makeLimiter("search:ip", env.RATE_LIMIT_SEARCH_IP_PER_MIN, 60);
+const enterIpLimiter = makeLimiter("wr-enter:ip", env.RATE_LIMIT_WR_ENTER_IP_PER_MIN, 60);
+const enterUserLimiter = makeLimiter("wr-enter:user", env.RATE_LIMIT_WR_ENTER_USER_PER_MIN, 60);
+
+function ipOf(req: { ip?: string; socket: { remoteAddress?: string } }): string {
+  return req.ip || req.socket.remoteAddress || "unknown";
+}
+async function applyIpLimit(req: { ip?: string; socket: { remoteAddress?: string } }, res: { status: (code: number) => { json: (body: unknown) => unknown }; setHeader: (n: string, v: string) => unknown }, limiter: ReturnType<typeof makeLimiter>): Promise<boolean> {
+  const result = await limiter(`ip:${hashRateLimitValue(ipOf(req))}`);
+  if (result.blocked) { rateLimitResponse(res as never, result.retryAfterSeconds ?? 60, "RATE_LIMITED"); return true; }
+  return false;
+}
+async function applyUserLimit(req: { user?: { id?: string } }, res: { status: (code: number) => { json: (body: unknown) => unknown }; setHeader: (n: string, v: string) => unknown }, limiter: ReturnType<typeof makeLimiter>): Promise<boolean> {
+  const userId = req.user?.id;
+  if (!userId) return false;
+  const result = await limiter(`user:${hashRateLimitValue(userId)}`);
+  if (result.blocked) { rateLimitResponse(res as never, result.retryAfterSeconds ?? 60, "RATE_LIMITED"); return true; }
+  return false;
+}
+
+const routeRateLimit: RequestHandler = async (req, res, next) => {
+  try {
+    const isHold = req.method === "POST" && /^\/showtimes\/[^/]+\/holds$/.test(req.path);
+    const isRelease = req.method === "DELETE" && /^\/showtimes\/[^/]+\/holds\/[^/]+$/.test(req.path);
+    const isCheckout = req.method === "POST" && req.path === "/orders/checkout";
+    const isEnter = req.method === "POST" && /^\/showtimes\/[^/]+\/waiting-room\/enter$/.test(req.path);
+    const isSearch = req.method === "GET" && req.path === "/movies/search";
+    if (isSearch) { if (await applyIpLimit(req, res, searchIpLimiter)) return; next(); return; }
+    if (isHold) { if (await applyIpLimit(req, res, holdIpLimiter)) return; next(); return; }
+    if (isRelease) { if (await applyIpLimit(req, res, releaseIpLimiter)) return; next(); return; }
+    if (isCheckout) { if (await applyIpLimit(req, res, checkoutIpLimiter)) return; next(); return; }
+    if (isEnter) { if (await applyIpLimit(req, res, enterIpLimiter)) return; next(); return; }
+    next();
+  } catch {
+    res.status(503).json({ error: { code: "RATE_LIMIT_UNAVAILABLE", message: "Rate limiting is temporarily unavailable." } });
+  }
+};
+
+function userRateLimitMiddleware(limiter: ReturnType<typeof makeLimiter>): RequestHandler {
+  return async (req, res, next) => {
+    try {
+      if (await applyUserLimit(req as never, res, limiter)) return;
+      next();
+    } catch {
+      res.status(503).json({ error: { code: "RATE_LIMIT_UNAVAILABLE", message: "Rate limiting is temporarily unavailable." } });
+    }
+  };
+}
+
+const rawMoviesRouter = createMoviesRouter(createMoviesService(tmdbService));
+const rawHoldsRouter = createHoldsRouter(holdsService, authService, {
+  holdUserLimit: userRateLimitMiddleware(holdUserLimiter),
+  releaseUserLimit: userRateLimitMiddleware(releaseUserLimiter),
+});
+const rawWaitingRoomRouter = createWaitingRoomRouter(waitingRoomService, authService, {
+  enterUserLimit: userRateLimitMiddleware(enterUserLimiter),
 });
 
 const paymentProvider =
@@ -212,18 +300,25 @@ const ordersWorkerRuntime = env.RUN_WORKER
     )
   : undefined;
 
+const rawOrdersRouter = createOrdersRouter(ordersService, authService, {
+  checkoutUserLimit: userRateLimitMiddleware(checkoutUserLimiter),
+});
+
 const app = createApp({
   checkDatabase,
   checkRedis: () => checkRedis(env.REDIS_URL),
   trustProxyHops: env.TRUST_PROXY_HOPS,
+  overloadGuard: createOverloadGuard({ maxInflight: env.MAX_INFLIGHT_REQUESTS }),
   authRouter: createAuthRouter(authService, createRedisFixedWindowLimiter(redisAdapter)),
-  moviesRouter: createMoviesRouter(createMoviesService(tmdbService)),
+  moviesRouter: rawMoviesRouter,
   catalogueRouter: createCatalogueRouter(catalogueService),
-  holdsRouter: createHoldsRouter(holdsService, authService),
-  ordersRouter: createOrdersRouter(ordersService, authService),
+  holdsRouter: rawHoldsRouter,
+  waitingRoomRouter: rawWaitingRoomRouter,
+  ordersRouter: rawOrdersRouter,
   ticketsRouter: createTicketsRouter(ticketsService, authService),
   adminRouter: createAdminRouter(adminService, authService),
   paymentsWebhookRouter,
+  routeRateLimit,
 });
 
 const server = app.listen(env.PORT, "0.0.0.0", () => {
@@ -344,3 +439,4 @@ process.on("SIGTERM", () => {
 process.on("SIGINT", () => {
   void shutdown("SIGINT");
 });
+
