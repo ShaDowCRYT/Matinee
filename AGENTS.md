@@ -9,8 +9,8 @@ Matinee is a cinema ticket booking app. Users browse films (data from TMDB, thro
 
 - Building: Mobile Task B, PRD Draft v1.0. The PRD is the source of truth. It lives at `docs/Matinee-PRD.md`.
 - If the PRD and this file disagree about what to build, stop and ask.
-- Current phase: **Phase 6 traffic control. Phases 1 to 5b are done.**
-- Platform: Android development build only. The developer works on Windows in PowerShell.
+- Current phase: **Phase 7 design system in code. Phases 0 to 6 are done.**
+- Platform: Android EAS development build (dev client). The developer works on Windows in PowerShell.
 - The developer is a beginner. Before each step, explain it in simple English. Explain any new term in one line. Do one task at a time and wait for "ok" before the next.
 
 ## 2. What is locked
@@ -18,10 +18,11 @@ Matinee is a cinema ticket booking app. Users browse films (data from TMDB, thro
 Never change, swap, upgrade, or "improve" these.
 
 **App**
-- React Native with Expo SDK 58, expo-router. Android EAS development build (not Expo Go).
+- React Native with Expo SDK 58, expo-router. Android EAS development build (dev client, not Expo Go).
 - TanStack Query (server state), Zustand (client state), expo-secure-store (tokens), FlashList (lists).
 - react-native-reanimated and react-native-gesture-handler (animation, gestures, SeatMap zoom and pan, BottomSheet).
 - expo-haptics, expo-image (progressive, cached images), expo-web-browser (hosted checkout), expo-font, react-native-svg with react-native-qrcode-svg (QR ticket), @sentry/react-native.
+- @expo-google-fonts/dm-sans, @expo-google-fonts/dm-serif-display, expo-linear-gradient, expo-dev-client. react-native-worklets only if the installed reanimated version requires it.
 - Design tokens live only in `app/src/theme/tokens.ts`. Figma is the source of truth for every visual decision.
 
 **Server**
@@ -94,7 +95,7 @@ Breaking ANY rule below means the task FAILED, even if the code runs and the tes
 23. Rate limit with Redis, never an in-memory object. Rate limits and holds fail closed when Redis is down; cache reads fail open. Return 429 with `Retry-After`. (TRF-4, TRF-7)
 
 **Design and UI**
-24. No hard-coded colors, font sizes, spacing, radii, shadows, or durations outside `app/src/theme/tokens.ts`. No `margin: 13`. Spacing uses multiples of 4.
+24. Hex and rgba colours are allowed ONLY in `app/src/theme/tokens.ts`. No hard-coded colors, font sizes, spacing, radii, shadows, or durations outside `app/src/theme/tokens.ts`. No `margin: 13`. Spacing uses multiples of 4.
 25. Never build a screen before the developer shares its Figma frame (link or screenshot). Match the frame. If the frame and the PRD disagree, stop and ask.
 26. Every screen has designed loading (skeleton, not spinner), empty, and error states. A blank screen is a bug.
 27. Every pressable and image has an accessibility label. Touch targets at least 44 by 44. Text scales with the system font size. Text contrast at least 4.5:1 in both themes.

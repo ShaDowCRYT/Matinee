@@ -10,7 +10,7 @@ module.exports = {
       package: "com.shadowcryt.matinee",
       predictiveBackGestureEnabled: false,
     },
-    plugins: ["expo-router", "expo-secure-store"],
+    plugins: ["expo-router", "expo-font", "expo-dev-client"],
     extra: {
       router: {
         asyncRoutes: {

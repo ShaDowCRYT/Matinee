@@ -24,6 +24,10 @@ const SEAT_B = "66666666-6666-4666-8666-666666666666";
 const ORDER_ID = "77777777-7777-4777-8777-777777777777";
 const NOW = new Date("2026-12-20T10:00:00.000Z");
 
+afterEach(() => {
+  vi.useRealTimers();
+});
+
 class FakeIdempotencyRepository implements IdempotencyRepository {
   readonly rows = new Map<string, IdempotencyRecord>();
   readonly deleteCalls: string[] = [];
@@ -381,6 +385,10 @@ describe("orders service", () => {
   });
 
   it("adds a signed ticket token only to a paid order", async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2030-01-01T12:00:00.000Z"));
+    const fixedNow = new Date();
+
     const secret = "test-ticket-secret-12345678901234567890";
     const signer = createTicketSigner({ secret });
     const pending = await makeService({ ticketSigner: signer }).getOrder({
@@ -390,6 +398,8 @@ describe("orders service", () => {
     expect(pending.status).toBe("pending_payment");
     expect(pending.ticketToken).toBeUndefined();
 
+    const startsAt = new Date(fixedNow.getTime() + 24 * 60 * 60 * 1000);
+    const expectedExp = Math.floor((startsAt.getTime() + 24 * 60 * 60 * 1000) / 1000);
     const paid = {
       ...order({
         id: ORDER_ID,
@@ -400,12 +410,15 @@ describe("orders service", () => {
         serviceFeeCents: 160,
         totalCents: 2160,
         currency: "USD",
-        holdExpiresAt: new Date("2026-12-20T10:10:00.000Z"),
+        holdExpiresAt: new Date(fixedNow.getTime() + 10 * 60 * 1000),
       }),
+      showtime: showtime({ startsAt }),
       status: "paid" as const,
     };
     const result = await makeService({
-      repository: makeRepository({ findOrderForUser: vi.fn(async () => paid) }),
+      repository: makeRepository({
+        findOrderForUser: vi.fn(async () => paid),
+      }),
       ticketSigner: signer,
     }).getOrder({ userId: USER_ID, orderId: ORDER_ID });
 
@@ -417,8 +430,46 @@ describe("orders service", () => {
         orderId: ORDER_ID,
         showtimeId: SHOWTIME_ID,
         seatCount: 2,
-        exp: Math.floor(new Date("2026-12-22T10:00:00.000Z").getTime() / 1000),
+        exp: expectedExp,
       },
+    });
+  });
+
+  it("treats a ticket as expired once the fixed clock is past its expiry", async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2030-01-01T12:00:00.000Z"));
+    const fixedNow = new Date();
+
+    const secret = "test-ticket-secret-12345678901234567890";
+    const signer = createTicketSigner({ secret });
+    const startsAt = new Date(fixedNow.getTime() + 24 * 60 * 60 * 1000);
+    const paid = {
+      ...order({
+        id: ORDER_ID,
+        userId: USER_ID,
+        showtimeId: SHOWTIME_ID,
+        seatIds: [SEAT_A, SEAT_B],
+        subtotalCents: 2000,
+        serviceFeeCents: 160,
+        totalCents: 2160,
+        currency: "USD",
+        holdExpiresAt: new Date(fixedNow.getTime() + 10 * 60 * 1000),
+      }),
+      showtime: showtime({ startsAt }),
+      status: "paid" as const,
+    };
+    const result = await makeService({
+      repository: makeRepository({
+        findOrderForUser: vi.fn(async () => paid),
+      }),
+      ticketSigner: signer,
+    }).getOrder({ userId: USER_ID, orderId: ORDER_ID });
+
+    expect(result.ticketToken).toEqual(expect.any(String));
+
+    vi.setSystemTime(new Date(startsAt.getTime() + 24 * 60 * 60 * 1000 + 1000));
+    await expect(signer.verify(result.ticketToken ?? "")).resolves.toEqual({
+      status: "expired",
     });
   });
 
@@ -460,3 +511,4 @@ describe("orders service", () => {
     expect(repository.markOrderFailed).not.toHaveBeenCalled();
   });
 });
+
