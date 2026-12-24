@@ -1,6 +1,6 @@
 # 0006: Phase 0 runs in Expo Go until the first native module
 
-Status: Accepted
+Status: Accepted (Closed in Phase 7 by 0030)
 Date: 2026-12-08
 Source: Phase 0, developer decision (temporary exception to AGENTS.md section 2)
 
@@ -21,3 +21,7 @@ Without a native module, Expo Go runs the shell on port `8082` with no EAS build
 - The Phase 0 exit check runs the shell in Expo Go on port `8082`.
 - Before the first native-module phase, reinstall `expo-dev-client` and create the EAS development build.
 - This is a Phase 0-only exception; the locked stack in AGENTS.md section 2 is unchanged.
+
+## Closed in Phase 7
+
+Replaced by `docs/decisions/0030-dev-build.md`. The app now uses an Android EAS development build (dev client), not Expo Go.

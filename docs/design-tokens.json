@@ -1,0 +1,1990 @@
+{
+  "primitives": {
+    "ink": {
+      "100": {
+        "type": "color",
+        "value": "#f2f3f6ff",
+        "blendMode": "normal",
+        "extensions": {
+          "org.lukasoppermann.figmaDesignTokens": {
+            "collection": "Primitives",
+            "scopes": [],
+            "variableId": "VariableID:48:38",
+            "exportKey": "variables"
+          }
+        }
+      },
+      "300": {
+        "type": "color",
+        "value": "#a3a9b8ff",
+        "blendMode": "normal",
+        "extensions": {
+          "org.lukasoppermann.figmaDesignTokens": {
+            "collection": "Primitives",
+            "scopes": [],
+            "variableId": "VariableID:48:37",
+            "exportKey": "variables"
+          }
+        }
+      },
+      "400": {
+        "type": "color",
+        "value": "#8c93a3ff",
+        "blendMode": "normal",
+        "extensions": {
+          "org.lukasoppermann.figmaDesignTokens": {
+            "collection": "Primitives",
+            "scopes": [],
+            "variableId": "VariableID:48:36",
+            "exportKey": "variables"
+          }
+        }
+      },
+      "500": {
+        "type": "color",
+        "value": "#6b7183ff",
+        "blendMode": "normal",
+        "extensions": {
+          "org.lukasoppermann.figmaDesignTokens": {
+            "collection": "Primitives",
+            "scopes": [],
+            "variableId": "VariableID:48:35",
+            "exportKey": "variables"
+          }
+        }
+      },
+      "600": {
+        "type": "color",
+        "value": "#545b6bff",
+        "blendMode": "normal",
+        "extensions": {
+          "org.lukasoppermann.figmaDesignTokens": {
+            "collection": "Primitives",
+            "scopes": [],
+            "variableId": "VariableID:48:34",
+            "exportKey": "variables"
+          }
+        }
+      },
+      "800": {
+        "type": "color",
+        "value": "#2c303cff",
+        "blendMode": "normal",
+        "extensions": {
+          "org.lukasoppermann.figmaDesignTokens": {
+            "collection": "Primitives",
+            "scopes": [],
+            "variableId": "VariableID:48:33",
+            "exportKey": "variables"
+          }
+        }
+      },
+      "850": {
+        "type": "color",
+        "value": "#20232eff",
+        "blendMode": "normal",
+        "extensions": {
+          "org.lukasoppermann.figmaDesignTokens": {
+            "collection": "Primitives",
+            "scopes": [],
+            "variableId": "VariableID:48:32",
+            "exportKey": "variables"
+          }
+        }
+      },
+      "900": {
+        "type": "color",
+        "value": "#161821ff",
+        "blendMode": "normal",
+        "extensions": {
+          "org.lukasoppermann.figmaDesignTokens": {
+            "collection": "Primitives",
+            "scopes": [],
+            "variableId": "VariableID:48:31",
+            "exportKey": "variables"
+          }
+        }
+      },
+      "925": {
+        "type": "color",
+        "value": "#12141bff",
+        "blendMode": "normal",
+        "extensions": {
+          "org.lukasoppermann.figmaDesignTokens": {
+            "collection": "Primitives",
+            "scopes": [],
+            "variableId": "VariableID:48:30",
+            "exportKey": "variables"
+          }
+        }
+      },
+      "950": {
+        "type": "color",
+        "value": "#0b0c10ff",
+        "blendMode": "normal",
+        "extensions": {
+          "org.lukasoppermann.figmaDesignTokens": {
+            "collection": "Primitives",
+            "scopes": [],
+            "variableId": "VariableID:48:29",
+            "exportKey": "variables"
+          }
+        }
+      }
+    },
+    "paper": {
+      "0": {
+        "type": "color",
+        "value": "#ffffffff",
+        "blendMode": "normal",
+        "extensions": {
+          "org.lukasoppermann.figmaDesignTokens": {
+            "collection": "Primitives",
+            "scopes": [],
+            "variableId": "VariableID:48:39",
+            "exportKey": "variables"
+          }
+        }
+      },
+      "50": {
+        "type": "color",
+        "value": "#f7f7f9ff",
+        "blendMode": "normal",
+        "extensions": {
+          "org.lukasoppermann.figmaDesignTokens": {
+            "collection": "Primitives",
+            "scopes": [],
+            "variableId": "VariableID:48:40",
+            "exportKey": "variables"
+          }
+        }
+      },
+      "200": {
+        "type": "color",
+        "value": "#d5d8dfff",
+        "blendMode": "normal",
+        "extensions": {
+          "org.lukasoppermann.figmaDesignTokens": {
+            "collection": "Primitives",
+            "scopes": [],
+            "variableId": "VariableID:48:41",
+            "exportKey": "variables"
+          }
+        }
+      }
+    },
+    "amber": {
+      "500": {
+        "type": "color",
+        "value": "#f5b83dff",
+        "blendMode": "normal",
+        "extensions": {
+          "org.lukasoppermann.figmaDesignTokens": {
+            "collection": "Primitives",
+            "scopes": [],
+            "variableId": "VariableID:48:42",
+            "exportKey": "variables"
+          }
+        }
+      },
+      "600": {
+        "type": "color",
+        "value": "#d99a1eff",
+        "blendMode": "normal",
+        "extensions": {
+          "org.lukasoppermann.figmaDesignTokens": {
+            "collection": "Primitives",
+            "scopes": [],
+            "variableId": "VariableID:48:43",
+            "exportKey": "variables"
+          }
+        }
+      },
+      "700": {
+        "type": "color",
+        "value": "#b07a1aff",
+        "blendMode": "normal",
+        "extensions": {
+          "org.lukasoppermann.figmaDesignTokens": {
+            "collection": "Primitives",
+            "scopes": [],
+            "variableId": "VariableID:48:44",
+            "exportKey": "variables"
+          }
+        }
+      },
+      "800": {
+        "type": "color",
+        "value": "#8f5e00ff",
+        "blendMode": "normal",
+        "extensions": {
+          "org.lukasoppermann.figmaDesignTokens": {
+            "collection": "Primitives",
+            "scopes": [],
+            "variableId": "VariableID:48:45",
+            "exportKey": "variables"
+          }
+        }
+      }
+    },
+    "red": {
+      "400": {
+        "type": "color",
+        "value": "#ff7a7aff",
+        "blendMode": "normal",
+        "extensions": {
+          "org.lukasoppermann.figmaDesignTokens": {
+            "collection": "Primitives",
+            "scopes": [],
+            "variableId": "VariableID:48:46",
+            "exportKey": "variables"
+          }
+        }
+      },
+      "700": {
+        "type": "color",
+        "value": "#c42b2bff",
+        "blendMode": "normal",
+        "extensions": {
+          "org.lukasoppermann.figmaDesignTokens": {
+            "collection": "Primitives",
+            "scopes": [],
+            "variableId": "VariableID:48:47",
+            "exportKey": "variables"
+          }
+        }
+      }
+    },
+    "green": {
+      "400": {
+        "type": "color",
+        "value": "#4ade80ff",
+        "blendMode": "normal",
+        "extensions": {
+          "org.lukasoppermann.figmaDesignTokens": {
+            "collection": "Primitives",
+            "scopes": [],
+            "variableId": "VariableID:48:48",
+            "exportKey": "variables"
+          }
+        }
+      },
+      "700": {
+        "type": "color",
+        "value": "#167a3eff",
+        "blendMode": "normal",
+        "extensions": {
+          "org.lukasoppermann.figmaDesignTokens": {
+            "collection": "Primitives",
+            "scopes": [],
+            "variableId": "VariableID:48:49",
+            "exportKey": "variables"
+          }
+        }
+      }
+    },
+    "blue": {
+      "400": {
+        "type": "color",
+        "value": "#6cb4ffff",
+        "blendMode": "normal",
+        "extensions": {
+          "org.lukasoppermann.figmaDesignTokens": {
+            "collection": "Primitives",
+            "scopes": [],
+            "variableId": "VariableID:48:50",
+            "exportKey": "variables"
+          }
+        }
+      },
+      "700": {
+        "type": "color",
+        "value": "#1e5fd1ff",
+        "blendMode": "normal",
+        "extensions": {
+          "org.lukasoppermann.figmaDesignTokens": {
+            "collection": "Primitives",
+            "scopes": [],
+            "variableId": "VariableID:48:51",
+            "exportKey": "variables"
+          }
+        }
+      }
+    },
+    "black": {
+      "alpha-60": {
+        "type": "color",
+        "value": "#00000099",
+        "blendMode": "normal",
+        "extensions": {
+          "org.lukasoppermann.figmaDesignTokens": {
+            "collection": "Primitives",
+            "scopes": [],
+            "variableId": "VariableID:48:52",
+            "exportKey": "variables"
+          }
+        }
+      }
+    }
+  },
+  "color": {
+    "dark": {
+      "bg": {
+        "description": "App background",
+        "type": "color",
+        "value": "{primitives.ink.950}",
+        "extensions": {
+          "org.lukasoppermann.figmaDesignTokens": {
+            "collection": "Color / Dark",
+            "scopes": [
+              "FRAME_FILL",
+              "SHAPE_FILL"
+            ],
+            "variableId": "VariableID:48:54",
+            "exportKey": "variables"
+          }
+        }
+      },
+      "surface": {
+        "description": "Cards, sheets",
+        "type": "color",
+        "value": "{primitives.ink.900}",
+        "extensions": {
+          "org.lukasoppermann.figmaDesignTokens": {
+            "collection": "Color / Dark",
+            "scopes": [
+              "FRAME_FILL",
+              "SHAPE_FILL"
+            ],
+            "variableId": "VariableID:48:55",
+            "exportKey": "variables"
+          }
+        },
+        "raised": {
+          "description": "Inputs, chips, raised areas",
+          "type": "color",
+          "value": "{primitives.ink.850}",
+          "extensions": {
+            "org.lukasoppermann.figmaDesignTokens": {
+              "collection": "Color / Dark",
+              "scopes": [
+                "FRAME_FILL",
+                "SHAPE_FILL"
+              ],
+              "variableId": "VariableID:48:56",
+              "exportKey": "variables"
+            }
+          }
+        }
+      },
+      "overlay": {
+        "scrim": {
+          "description": "Behind bottom sheets and dialogs",
+          "type": "color",
+          "value": "{primitives.black.alpha-60}",
+          "extensions": {
+            "org.lukasoppermann.figmaDesignTokens": {
+              "collection": "Color / Dark",
+              "scopes": [
+                "FRAME_FILL",
+                "SHAPE_FILL"
+              ],
+              "variableId": "VariableID:48:57",
+              "exportKey": "variables"
+            }
+          }
+        }
+      },
+      "border": {
+        "subtle": {
+          "description": "Decorative dividers and card edges (no contrast requirement)",
+          "type": "color",
+          "value": "{primitives.ink.800}",
+          "extensions": {
+            "org.lukasoppermann.figmaDesignTokens": {
+              "collection": "Color / Dark",
+              "scopes": [
+                "STROKE_COLOR"
+              ],
+              "variableId": "VariableID:48:58",
+              "exportKey": "variables"
+            }
+          }
+        },
+        "strong": {
+          "description": "Input and control borders (3:1 or more)",
+          "type": "color",
+          "value": "{primitives.ink.500}",
+          "extensions": {
+            "org.lukasoppermann.figmaDesignTokens": {
+              "collection": "Color / Dark",
+              "scopes": [
+                "STROKE_COLOR"
+              ],
+              "variableId": "VariableID:48:59",
+              "exportKey": "variables"
+            }
+          }
+        }
+      },
+      "text": {
+        "primary": {
+          "description": "Body and headings",
+          "type": "color",
+          "value": "{primitives.ink.100}",
+          "extensions": {
+            "org.lukasoppermann.figmaDesignTokens": {
+              "collection": "Color / Dark",
+              "scopes": [
+                "TEXT_FILL"
+              ],
+              "variableId": "VariableID:48:60",
+              "exportKey": "variables"
+            }
+          }
+        },
+        "secondary": {
+          "description": "Supporting text",
+          "type": "color",
+          "value": "{primitives.ink.300}",
+          "extensions": {
+            "org.lukasoppermann.figmaDesignTokens": {
+              "collection": "Color / Dark",
+              "scopes": [
+                "TEXT_FILL"
+              ],
+              "variableId": "VariableID:48:61",
+              "exportKey": "variables"
+            }
+          }
+        },
+        "accent": {
+          "description": "Prices and links. Never amber/500 on light",
+          "type": "color",
+          "value": "{primitives.amber.500}",
+          "extensions": {
+            "org.lukasoppermann.figmaDesignTokens": {
+              "collection": "Color / Dark",
+              "scopes": [
+                "TEXT_FILL"
+              ],
+              "variableId": "VariableID:48:62",
+              "exportKey": "variables"
+            }
+          }
+        },
+        "on-accent": {
+          "description": "Text and icons on accent fills",
+          "type": "color",
+          "value": "{primitives.ink.950}",
+          "extensions": {
+            "org.lukasoppermann.figmaDesignTokens": {
+              "collection": "Color / Dark",
+              "scopes": [
+                "SHAPE_FILL",
+                "TEXT_FILL"
+              ],
+              "variableId": "VariableID:48:63",
+              "exportKey": "variables"
+            }
+          }
+        }
+      },
+      "accent": {
+        "default": {
+          "description": "Primary buttons, selected states",
+          "type": "color",
+          "value": "{primitives.amber.500}",
+          "extensions": {
+            "org.lukasoppermann.figmaDesignTokens": {
+              "collection": "Color / Dark",
+              "scopes": [
+                "FRAME_FILL",
+                "SHAPE_FILL"
+              ],
+              "variableId": "VariableID:48:64",
+              "exportKey": "variables"
+            }
+          }
+        },
+        "pressed": {
+          "description": "Pressed primary button",
+          "type": "color",
+          "value": "{primitives.amber.600}",
+          "extensions": {
+            "org.lukasoppermann.figmaDesignTokens": {
+              "collection": "Color / Dark",
+              "scopes": [
+                "FRAME_FILL",
+                "SHAPE_FILL"
+              ],
+              "variableId": "VariableID:48:65",
+              "exportKey": "variables"
+            }
+          }
+        }
+      },
+      "status": {
+        "error": {
+          "description": "Errors, cancelled",
+          "type": "color",
+          "value": "{primitives.red.400}",
+          "extensions": {
+            "org.lukasoppermann.figmaDesignTokens": {
+              "collection": "Color / Dark",
+              "scopes": [
+                "FRAME_FILL",
+                "SHAPE_FILL",
+                "TEXT_FILL",
+                "STROKE_COLOR"
+              ],
+              "variableId": "VariableID:48:66",
+              "exportKey": "variables"
+            }
+          }
+        },
+        "success": {
+          "description": "Paid, confirmed",
+          "type": "color",
+          "value": "{primitives.green.400}",
+          "extensions": {
+            "org.lukasoppermann.figmaDesignTokens": {
+              "collection": "Color / Dark",
+              "scopes": [
+                "FRAME_FILL",
+                "SHAPE_FILL",
+                "TEXT_FILL",
+                "STROKE_COLOR"
+              ],
+              "variableId": "VariableID:48:67",
+              "exportKey": "variables"
+            }
+          }
+        },
+        "info": {
+          "description": "Information",
+          "type": "color",
+          "value": "{primitives.blue.400}",
+          "extensions": {
+            "org.lukasoppermann.figmaDesignTokens": {
+              "collection": "Color / Dark",
+              "scopes": [
+                "FRAME_FILL",
+                "SHAPE_FILL",
+                "TEXT_FILL",
+                "STROKE_COLOR"
+              ],
+              "variableId": "VariableID:48:68",
+              "exportKey": "variables"
+            }
+          }
+        }
+      },
+      "seat": {
+        "available": {
+          "description": "Available seat outline",
+          "type": "color",
+          "value": "{primitives.ink.500}",
+          "extensions": {
+            "org.lukasoppermann.figmaDesignTokens": {
+              "collection": "Color / Dark",
+              "scopes": [
+                "STROKE_COLOR"
+              ],
+              "variableId": "VariableID:48:69",
+              "exportKey": "variables"
+            }
+          }
+        },
+        "selected": {
+          "description": "Selected seat fill",
+          "type": "color",
+          "value": "{primitives.amber.500}",
+          "extensions": {
+            "org.lukasoppermann.figmaDesignTokens": {
+              "collection": "Color / Dark",
+              "scopes": [
+                "FRAME_FILL",
+                "SHAPE_FILL"
+              ],
+              "variableId": "VariableID:48:70",
+              "exportKey": "variables"
+            }
+          }
+        },
+        "selected-border": {
+          "description": "Selected seat outline (needed for 3:1 on light)",
+          "type": "color",
+          "value": "{primitives.amber.500}",
+          "extensions": {
+            "org.lukasoppermann.figmaDesignTokens": {
+              "collection": "Color / Dark",
+              "scopes": [
+                "STROKE_COLOR"
+              ],
+              "variableId": "VariableID:48:71",
+              "exportKey": "variables"
+            }
+          }
+        },
+        "selected-mark": {
+          "description": "Check mark on a selected seat",
+          "type": "color",
+          "value": "{primitives.ink.950}",
+          "extensions": {
+            "org.lukasoppermann.figmaDesignTokens": {
+              "collection": "Color / Dark",
+              "scopes": [
+                "SHAPE_FILL"
+              ],
+              "variableId": "VariableID:48:72",
+              "exportKey": "variables"
+            }
+          }
+        },
+        "held": {
+          "description": "Dashed outline and clock icon: held by someone else",
+          "type": "color",
+          "value": "{primitives.amber.700}",
+          "extensions": {
+            "org.lukasoppermann.figmaDesignTokens": {
+              "collection": "Color / Dark",
+              "scopes": [
+                "SHAPE_FILL",
+                "STROKE_COLOR"
+              ],
+              "variableId": "VariableID:48:73",
+              "exportKey": "variables"
+            }
+          }
+        },
+        "sold": {
+          "description": "Sold seat fill (inactive, exempt from contrast)",
+          "type": "color",
+          "value": "{primitives.ink.800}",
+          "extensions": {
+            "org.lukasoppermann.figmaDesignTokens": {
+              "collection": "Color / Dark",
+              "scopes": [
+                "FRAME_FILL",
+                "SHAPE_FILL"
+              ],
+              "variableId": "VariableID:48:74",
+              "exportKey": "variables"
+            }
+          }
+        },
+        "sold-mark": {
+          "description": "Cross on a sold seat",
+          "type": "color",
+          "value": "{primitives.ink.300}",
+          "extensions": {
+            "org.lukasoppermann.figmaDesignTokens": {
+              "collection": "Color / Dark",
+              "scopes": [
+                "SHAPE_FILL"
+              ],
+              "variableId": "VariableID:48:75",
+              "exportKey": "variables"
+            }
+          }
+        },
+        "wheelchair": {
+          "description": "Wheelchair space outline and icon",
+          "type": "color",
+          "value": "{primitives.blue.400}",
+          "extensions": {
+            "org.lukasoppermann.figmaDesignTokens": {
+              "collection": "Color / Dark",
+              "scopes": [
+                "SHAPE_FILL",
+                "STROKE_COLOR"
+              ],
+              "variableId": "VariableID:48:76",
+              "exportKey": "variables"
+            }
+          }
+        }
+      }
+    },
+    "light": {
+      "bg": {
+        "description": "App background",
+        "type": "color",
+        "value": "{primitives.paper.50}",
+        "extensions": {
+          "org.lukasoppermann.figmaDesignTokens": {
+            "collection": "Color / Light",
+            "scopes": [
+              "FRAME_FILL",
+              "SHAPE_FILL"
+            ],
+            "variableId": "VariableID:48:78",
+            "exportKey": "variables"
+          }
+        }
+      },
+      "surface": {
+        "description": "Cards, sheets",
+        "type": "color",
+        "value": "{primitives.paper.0}",
+        "extensions": {
+          "org.lukasoppermann.figmaDesignTokens": {
+            "collection": "Color / Light",
+            "scopes": [
+              "FRAME_FILL",
+              "SHAPE_FILL"
+            ],
+            "variableId": "VariableID:48:79",
+            "exportKey": "variables"
+          }
+        },
+        "raised": {
+          "description": "Inputs, chips, raised areas",
+          "type": "color",
+          "value": "{primitives.paper.50}",
+          "extensions": {
+            "org.lukasoppermann.figmaDesignTokens": {
+              "collection": "Color / Light",
+              "scopes": [
+                "FRAME_FILL",
+                "SHAPE_FILL"
+              ],
+              "variableId": "VariableID:48:80",
+              "exportKey": "variables"
+            }
+          }
+        }
+      },
+      "overlay": {
+        "scrim": {
+          "description": "Behind bottom sheets and dialogs",
+          "type": "color",
+          "value": "{primitives.black.alpha-60}",
+          "extensions": {
+            "org.lukasoppermann.figmaDesignTokens": {
+              "collection": "Color / Light",
+              "scopes": [
+                "FRAME_FILL",
+                "SHAPE_FILL"
+              ],
+              "variableId": "VariableID:48:81",
+              "exportKey": "variables"
+            }
+          }
+        }
+      },
+      "border": {
+        "subtle": {
+          "description": "Decorative dividers and card edges (no contrast requirement)",
+          "type": "color",
+          "value": "{primitives.paper.200}",
+          "extensions": {
+            "org.lukasoppermann.figmaDesignTokens": {
+              "collection": "Color / Light",
+              "scopes": [
+                "STROKE_COLOR"
+              ],
+              "variableId": "VariableID:48:82",
+              "exportKey": "variables"
+            }
+          }
+        },
+        "strong": {
+          "description": "Input and control borders (3:1 or more)",
+          "type": "color",
+          "value": "{primitives.ink.400}",
+          "extensions": {
+            "org.lukasoppermann.figmaDesignTokens": {
+              "collection": "Color / Light",
+              "scopes": [
+                "STROKE_COLOR"
+              ],
+              "variableId": "VariableID:48:83",
+              "exportKey": "variables"
+            }
+          }
+        }
+      },
+      "text": {
+        "primary": {
+          "description": "Body and headings",
+          "type": "color",
+          "value": "{primitives.ink.925}",
+          "extensions": {
+            "org.lukasoppermann.figmaDesignTokens": {
+              "collection": "Color / Light",
+              "scopes": [
+                "TEXT_FILL"
+              ],
+              "variableId": "VariableID:48:84",
+              "exportKey": "variables"
+            }
+          }
+        },
+        "secondary": {
+          "description": "Supporting text",
+          "type": "color",
+          "value": "{primitives.ink.600}",
+          "extensions": {
+            "org.lukasoppermann.figmaDesignTokens": {
+              "collection": "Color / Light",
+              "scopes": [
+                "TEXT_FILL"
+              ],
+              "variableId": "VariableID:48:85",
+              "exportKey": "variables"
+            }
+          }
+        },
+        "accent": {
+          "description": "Prices and links. Never amber/500 on light",
+          "type": "color",
+          "value": "{primitives.amber.800}",
+          "extensions": {
+            "org.lukasoppermann.figmaDesignTokens": {
+              "collection": "Color / Light",
+              "scopes": [
+                "TEXT_FILL"
+              ],
+              "variableId": "VariableID:48:86",
+              "exportKey": "variables"
+            }
+          }
+        },
+        "on-accent": {
+          "description": "Text and icons on accent fills",
+          "type": "color",
+          "value": "{primitives.ink.925}",
+          "extensions": {
+            "org.lukasoppermann.figmaDesignTokens": {
+              "collection": "Color / Light",
+              "scopes": [
+                "SHAPE_FILL",
+                "TEXT_FILL"
+              ],
+              "variableId": "VariableID:48:87",
+              "exportKey": "variables"
+            }
+          }
+        }
+      },
+      "accent": {
+        "default": {
+          "description": "Primary buttons, selected states",
+          "type": "color",
+          "value": "{primitives.amber.500}",
+          "extensions": {
+            "org.lukasoppermann.figmaDesignTokens": {
+              "collection": "Color / Light",
+              "scopes": [
+                "FRAME_FILL",
+                "SHAPE_FILL"
+              ],
+              "variableId": "VariableID:48:88",
+              "exportKey": "variables"
+            }
+          }
+        },
+        "pressed": {
+          "description": "Pressed primary button",
+          "type": "color",
+          "value": "{primitives.amber.600}",
+          "extensions": {
+            "org.lukasoppermann.figmaDesignTokens": {
+              "collection": "Color / Light",
+              "scopes": [
+                "FRAME_FILL",
+                "SHAPE_FILL"
+              ],
+              "variableId": "VariableID:48:89",
+              "exportKey": "variables"
+            }
+          }
+        }
+      },
+      "status": {
+        "error": {
+          "description": "Errors, cancelled",
+          "type": "color",
+          "value": "{primitives.red.700}",
+          "extensions": {
+            "org.lukasoppermann.figmaDesignTokens": {
+              "collection": "Color / Light",
+              "scopes": [
+                "FRAME_FILL",
+                "SHAPE_FILL",
+                "TEXT_FILL",
+                "STROKE_COLOR"
+              ],
+              "variableId": "VariableID:48:90",
+              "exportKey": "variables"
+            }
+          }
+        },
+        "success": {
+          "description": "Paid, confirmed",
+          "type": "color",
+          "value": "{primitives.green.700}",
+          "extensions": {
+            "org.lukasoppermann.figmaDesignTokens": {
+              "collection": "Color / Light",
+              "scopes": [
+                "FRAME_FILL",
+                "SHAPE_FILL",
+                "TEXT_FILL",
+                "STROKE_COLOR"
+              ],
+              "variableId": "VariableID:48:91",
+              "exportKey": "variables"
+            }
+          }
+        },
+        "info": {
+          "description": "Information",
+          "type": "color",
+          "value": "{primitives.blue.700}",
+          "extensions": {
+            "org.lukasoppermann.figmaDesignTokens": {
+              "collection": "Color / Light",
+              "scopes": [
+                "FRAME_FILL",
+                "SHAPE_FILL",
+                "TEXT_FILL",
+                "STROKE_COLOR"
+              ],
+              "variableId": "VariableID:48:92",
+              "exportKey": "variables"
+            }
+          }
+        }
+      },
+      "seat": {
+        "available": {
+          "description": "Available seat outline",
+          "type": "color",
+          "value": "{primitives.ink.400}",
+          "extensions": {
+            "org.lukasoppermann.figmaDesignTokens": {
+              "collection": "Color / Light",
+              "scopes": [
+                "STROKE_COLOR"
+              ],
+              "variableId": "VariableID:48:93",
+              "exportKey": "variables"
+            }
+          }
+        },
+        "selected": {
+          "description": "Selected seat fill",
+          "type": "color",
+          "value": "{primitives.amber.500}",
+          "extensions": {
+            "org.lukasoppermann.figmaDesignTokens": {
+              "collection": "Color / Light",
+              "scopes": [
+                "FRAME_FILL",
+                "SHAPE_FILL"
+              ],
+              "variableId": "VariableID:48:94",
+              "exportKey": "variables"
+            }
+          }
+        },
+        "selected-border": {
+          "description": "Selected seat outline (needed for 3:1 on light)",
+          "type": "color",
+          "value": "{primitives.amber.800}",
+          "extensions": {
+            "org.lukasoppermann.figmaDesignTokens": {
+              "collection": "Color / Light",
+              "scopes": [
+                "STROKE_COLOR"
+              ],
+              "variableId": "VariableID:48:95",
+              "exportKey": "variables"
+            }
+          }
+        },
+        "selected-mark": {
+          "description": "Check mark on a selected seat",
+          "type": "color",
+          "value": "{primitives.ink.925}",
+          "extensions": {
+            "org.lukasoppermann.figmaDesignTokens": {
+              "collection": "Color / Light",
+              "scopes": [
+                "SHAPE_FILL"
+              ],
+              "variableId": "VariableID:48:96",
+              "exportKey": "variables"
+            }
+          }
+        },
+        "held": {
+          "description": "Dashed outline and clock icon: held by someone else",
+          "type": "color",
+          "value": "{primitives.amber.800}",
+          "extensions": {
+            "org.lukasoppermann.figmaDesignTokens": {
+              "collection": "Color / Light",
+              "scopes": [
+                "SHAPE_FILL",
+                "STROKE_COLOR"
+              ],
+              "variableId": "VariableID:48:97",
+              "exportKey": "variables"
+            }
+          }
+        },
+        "sold": {
+          "description": "Sold seat fill (inactive, exempt from contrast)",
+          "type": "color",
+          "value": "{primitives.paper.200}",
+          "extensions": {
+            "org.lukasoppermann.figmaDesignTokens": {
+              "collection": "Color / Light",
+              "scopes": [
+                "FRAME_FILL",
+                "SHAPE_FILL"
+              ],
+              "variableId": "VariableID:48:98",
+              "exportKey": "variables"
+            }
+          }
+        },
+        "sold-mark": {
+          "description": "Cross on a sold seat",
+          "type": "color",
+          "value": "{primitives.ink.600}",
+          "extensions": {
+            "org.lukasoppermann.figmaDesignTokens": {
+              "collection": "Color / Light",
+              "scopes": [
+                "SHAPE_FILL"
+              ],
+              "variableId": "VariableID:48:99",
+              "exportKey": "variables"
+            }
+          }
+        },
+        "wheelchair": {
+          "description": "Wheelchair space outline and icon",
+          "type": "color",
+          "value": "{primitives.blue.700}",
+          "extensions": {
+            "org.lukasoppermann.figmaDesignTokens": {
+              "collection": "Color / Light",
+              "scopes": [
+                "SHAPE_FILL",
+                "STROKE_COLOR"
+              ],
+              "variableId": "VariableID:48:100",
+              "exportKey": "variables"
+            }
+          }
+        }
+      }
+    }
+  },
+  "spacing": {
+    "space": {
+      "xxs": {
+        "description": "4 pt",
+        "type": "dimension",
+        "value": 4,
+        "extensions": {
+          "org.lukasoppermann.figmaDesignTokens": {
+            "collection": "Spacing",
+            "scopes": [
+              "GAP"
+            ],
+            "variableId": "VariableID:61:4",
+            "exportKey": "variables"
+          }
+        }
+      },
+      "xs": {
+        "description": "8 pt",
+        "type": "dimension",
+        "value": 8,
+        "extensions": {
+          "org.lukasoppermann.figmaDesignTokens": {
+            "collection": "Spacing",
+            "scopes": [
+              "GAP"
+            ],
+            "variableId": "VariableID:61:5",
+            "exportKey": "variables"
+          }
+        }
+      },
+      "sm": {
+        "description": "12 pt",
+        "type": "dimension",
+        "value": 12,
+        "extensions": {
+          "org.lukasoppermann.figmaDesignTokens": {
+            "collection": "Spacing",
+            "scopes": [
+              "GAP"
+            ],
+            "variableId": "VariableID:61:6",
+            "exportKey": "variables"
+          }
+        }
+      },
+      "md": {
+        "description": "16 pt",
+        "type": "dimension",
+        "value": 16,
+        "extensions": {
+          "org.lukasoppermann.figmaDesignTokens": {
+            "collection": "Spacing",
+            "scopes": [
+              "GAP"
+            ],
+            "variableId": "VariableID:61:7",
+            "exportKey": "variables"
+          }
+        }
+      },
+      "lg": {
+        "description": "24 pt",
+        "type": "dimension",
+        "value": 24,
+        "extensions": {
+          "org.lukasoppermann.figmaDesignTokens": {
+            "collection": "Spacing",
+            "scopes": [
+              "GAP"
+            ],
+            "variableId": "VariableID:61:8",
+            "exportKey": "variables"
+          }
+        }
+      },
+      "xl": {
+        "description": "32 pt",
+        "type": "dimension",
+        "value": 32,
+        "extensions": {
+          "org.lukasoppermann.figmaDesignTokens": {
+            "collection": "Spacing",
+            "scopes": [
+              "GAP"
+            ],
+            "variableId": "VariableID:61:9",
+            "exportKey": "variables"
+          }
+        }
+      },
+      "2xl": {
+        "description": "40 pt",
+        "type": "dimension",
+        "value": 40,
+        "extensions": {
+          "org.lukasoppermann.figmaDesignTokens": {
+            "collection": "Spacing",
+            "scopes": [
+              "GAP"
+            ],
+            "variableId": "VariableID:61:10",
+            "exportKey": "variables"
+          }
+        }
+      },
+      "3xl": {
+        "description": "48 pt",
+        "type": "dimension",
+        "value": 48,
+        "extensions": {
+          "org.lukasoppermann.figmaDesignTokens": {
+            "collection": "Spacing",
+            "scopes": [
+              "GAP"
+            ],
+            "variableId": "VariableID:61:11",
+            "exportKey": "variables"
+          }
+        }
+      },
+      "4xl": {
+        "description": "64 pt",
+        "type": "dimension",
+        "value": 64,
+        "extensions": {
+          "org.lukasoppermann.figmaDesignTokens": {
+            "collection": "Spacing",
+            "scopes": [
+              "GAP"
+            ],
+            "variableId": "VariableID:61:12",
+            "exportKey": "variables"
+          }
+        }
+      }
+    }
+  },
+  "radius": {
+    "radius": {
+      "none": {
+        "description": "Square edges",
+        "type": "dimension",
+        "value": 0,
+        "extensions": {
+          "org.lukasoppermann.figmaDesignTokens": {
+            "collection": "Radius",
+            "scopes": [
+              "CORNER_RADIUS"
+            ],
+            "variableId": "VariableID:61:14",
+            "exportKey": "variables"
+          }
+        }
+      },
+      "xs": {
+        "description": "Badges, small tags",
+        "type": "dimension",
+        "value": 4,
+        "extensions": {
+          "org.lukasoppermann.figmaDesignTokens": {
+            "collection": "Radius",
+            "scopes": [
+              "CORNER_RADIUS"
+            ],
+            "variableId": "VariableID:61:15",
+            "exportKey": "variables"
+          }
+        }
+      },
+      "sm": {
+        "description": "Seats, chips",
+        "type": "dimension",
+        "value": 8,
+        "extensions": {
+          "org.lukasoppermann.figmaDesignTokens": {
+            "collection": "Radius",
+            "scopes": [
+              "CORNER_RADIUS"
+            ],
+            "variableId": "VariableID:61:16",
+            "exportKey": "variables"
+          }
+        }
+      },
+      "md": {
+        "description": "Buttons, inputs",
+        "type": "dimension",
+        "value": 12,
+        "extensions": {
+          "org.lukasoppermann.figmaDesignTokens": {
+            "collection": "Radius",
+            "scopes": [
+              "CORNER_RADIUS"
+            ],
+            "variableId": "VariableID:61:17",
+            "exportKey": "variables"
+          }
+        }
+      },
+      "lg": {
+        "description": "Cards, posters",
+        "type": "dimension",
+        "value": 16,
+        "extensions": {
+          "org.lukasoppermann.figmaDesignTokens": {
+            "collection": "Radius",
+            "scopes": [
+              "CORNER_RADIUS"
+            ],
+            "variableId": "VariableID:61:18",
+            "exportKey": "variables"
+          }
+        }
+      },
+      "xl": {
+        "description": "Bottom sheets, large panels",
+        "type": "dimension",
+        "value": 24,
+        "extensions": {
+          "org.lukasoppermann.figmaDesignTokens": {
+            "collection": "Radius",
+            "scopes": [
+              "CORNER_RADIUS"
+            ],
+            "variableId": "VariableID:61:19",
+            "exportKey": "variables"
+          }
+        }
+      },
+      "full": {
+        "description": "Pills, avatars",
+        "type": "dimension",
+        "value": 999,
+        "extensions": {
+          "org.lukasoppermann.figmaDesignTokens": {
+            "collection": "Radius",
+            "scopes": [
+              "CORNER_RADIUS"
+            ],
+            "variableId": "VariableID:61:20",
+            "exportKey": "variables"
+          }
+        }
+      }
+    }
+  },
+  "typography": {
+    "font": {
+      "display": {
+        "description": "Large titles only (28 pt and up)",
+        "type": "string",
+        "value": "DM Serif Display",
+        "extensions": {
+          "org.lukasoppermann.figmaDesignTokens": {
+            "collection": "Typography",
+            "scopes": [
+              "FONT_FAMILY"
+            ],
+            "variableId": "VariableID:61:22",
+            "exportKey": "variables"
+          }
+        }
+      },
+      "body": {
+        "description": "Everything else",
+        "type": "string",
+        "value": "DM Sans",
+        "extensions": {
+          "org.lukasoppermann.figmaDesignTokens": {
+            "collection": "Typography",
+            "scopes": [
+              "FONT_FAMILY"
+            ],
+            "variableId": "VariableID:61:23",
+            "exportKey": "variables"
+          }
+        }
+      }
+    },
+    "type": {
+      "display": {
+        "size": {
+          "type": "dimension",
+          "value": 34,
+          "extensions": {
+            "org.lukasoppermann.figmaDesignTokens": {
+              "collection": "Typography",
+              "scopes": [
+                "FONT_SIZE"
+              ],
+              "variableId": "VariableID:61:24",
+              "exportKey": "variables"
+            }
+          }
+        },
+        "line-height": {
+          "type": "dimension",
+          "value": 40,
+          "extensions": {
+            "org.lukasoppermann.figmaDesignTokens": {
+              "collection": "Typography",
+              "scopes": [
+                "LINE_HEIGHT"
+              ],
+              "variableId": "VariableID:61:25",
+              "exportKey": "variables"
+            }
+          }
+        }
+      },
+      "title-1": {
+        "size": {
+          "type": "dimension",
+          "value": 28,
+          "extensions": {
+            "org.lukasoppermann.figmaDesignTokens": {
+              "collection": "Typography",
+              "scopes": [
+                "FONT_SIZE"
+              ],
+              "variableId": "VariableID:61:27",
+              "exportKey": "variables"
+            }
+          }
+        },
+        "line-height": {
+          "type": "dimension",
+          "value": 34,
+          "extensions": {
+            "org.lukasoppermann.figmaDesignTokens": {
+              "collection": "Typography",
+              "scopes": [
+                "LINE_HEIGHT"
+              ],
+              "variableId": "VariableID:61:28",
+              "exportKey": "variables"
+            }
+          }
+        }
+      },
+      "title-2": {
+        "size": {
+          "type": "dimension",
+          "value": 22,
+          "extensions": {
+            "org.lukasoppermann.figmaDesignTokens": {
+              "collection": "Typography",
+              "scopes": [
+                "FONT_SIZE"
+              ],
+              "variableId": "VariableID:61:30",
+              "exportKey": "variables"
+            }
+          }
+        },
+        "line-height": {
+          "type": "dimension",
+          "value": 28,
+          "extensions": {
+            "org.lukasoppermann.figmaDesignTokens": {
+              "collection": "Typography",
+              "scopes": [
+                "LINE_HEIGHT"
+              ],
+              "variableId": "VariableID:61:31",
+              "exportKey": "variables"
+            }
+          }
+        }
+      },
+      "headline": {
+        "size": {
+          "type": "dimension",
+          "value": 17,
+          "extensions": {
+            "org.lukasoppermann.figmaDesignTokens": {
+              "collection": "Typography",
+              "scopes": [
+                "FONT_SIZE"
+              ],
+              "variableId": "VariableID:61:33",
+              "exportKey": "variables"
+            }
+          }
+        },
+        "line-height": {
+          "type": "dimension",
+          "value": 24,
+          "extensions": {
+            "org.lukasoppermann.figmaDesignTokens": {
+              "collection": "Typography",
+              "scopes": [
+                "LINE_HEIGHT"
+              ],
+              "variableId": "VariableID:61:34",
+              "exportKey": "variables"
+            }
+          }
+        }
+      },
+      "body": {
+        "size": {
+          "type": "dimension",
+          "value": 15,
+          "extensions": {
+            "org.lukasoppermann.figmaDesignTokens": {
+              "collection": "Typography",
+              "scopes": [
+                "FONT_SIZE"
+              ],
+              "variableId": "VariableID:61:36",
+              "exportKey": "variables"
+            }
+          }
+        },
+        "line-height": {
+          "type": "dimension",
+          "value": 22,
+          "extensions": {
+            "org.lukasoppermann.figmaDesignTokens": {
+              "collection": "Typography",
+              "scopes": [
+                "LINE_HEIGHT"
+              ],
+              "variableId": "VariableID:61:37",
+              "exportKey": "variables"
+            }
+          }
+        }
+      },
+      "callout": {
+        "size": {
+          "type": "dimension",
+          "value": 14,
+          "extensions": {
+            "org.lukasoppermann.figmaDesignTokens": {
+              "collection": "Typography",
+              "scopes": [
+                "FONT_SIZE"
+              ],
+              "variableId": "VariableID:61:39",
+              "exportKey": "variables"
+            }
+          }
+        },
+        "line-height": {
+          "type": "dimension",
+          "value": 20,
+          "extensions": {
+            "org.lukasoppermann.figmaDesignTokens": {
+              "collection": "Typography",
+              "scopes": [
+                "LINE_HEIGHT"
+              ],
+              "variableId": "VariableID:61:40",
+              "exportKey": "variables"
+            }
+          }
+        }
+      },
+      "caption": {
+        "size": {
+          "type": "dimension",
+          "value": 12,
+          "extensions": {
+            "org.lukasoppermann.figmaDesignTokens": {
+              "collection": "Typography",
+              "scopes": [
+                "FONT_SIZE"
+              ],
+              "variableId": "VariableID:61:42",
+              "exportKey": "variables"
+            }
+          }
+        },
+        "line-height": {
+          "type": "dimension",
+          "value": 16,
+          "extensions": {
+            "org.lukasoppermann.figmaDesignTokens": {
+              "collection": "Typography",
+              "scopes": [
+                "LINE_HEIGHT"
+              ],
+              "variableId": "VariableID:61:43",
+              "exportKey": "variables"
+            }
+          }
+        }
+      },
+      "overline": {
+        "size": {
+          "type": "dimension",
+          "value": 11,
+          "extensions": {
+            "org.lukasoppermann.figmaDesignTokens": {
+              "collection": "Typography",
+              "scopes": [
+                "FONT_SIZE"
+              ],
+              "variableId": "VariableID:61:45",
+              "exportKey": "variables"
+            }
+          }
+        },
+        "line-height": {
+          "type": "dimension",
+          "value": 16,
+          "extensions": {
+            "org.lukasoppermann.figmaDesignTokens": {
+              "collection": "Typography",
+              "scopes": [
+                "LINE_HEIGHT"
+              ],
+              "variableId": "VariableID:61:46",
+              "exportKey": "variables"
+            }
+          }
+        }
+      }
+    },
+    "display": {
+      "description": "Hero film titles, ticket confirmation · DM Serif Display Regular 34/40",
+      "fontSize": {
+        "type": "dimension",
+        "value": 34
+      },
+      "textDecoration": {
+        "type": "string",
+        "value": "none"
+      },
+      "fontFamily": {
+        "type": "string",
+        "value": "DM Serif Display"
+      },
+      "fontWeight": {
+        "type": "number",
+        "value": 400
+      },
+      "fontStyle": {
+        "type": "string",
+        "value": "normal"
+      },
+      "fontStretch": {
+        "type": "string",
+        "value": "normal"
+      },
+      "letterSpacing": {
+        "type": "dimension",
+        "value": 0
+      },
+      "lineHeight": {
+        "type": "dimension",
+        "value": 40
+      },
+      "paragraphIndent": {
+        "type": "dimension",
+        "value": 0
+      },
+      "paragraphSpacing": {
+        "type": "dimension",
+        "value": 0
+      },
+      "textCase": {
+        "type": "string",
+        "value": "none"
+      }
+    },
+    "title-1": {
+      "description": "Screen titles, film detail title · DM Serif Display Regular 28/34",
+      "fontSize": {
+        "type": "dimension",
+        "value": 28
+      },
+      "textDecoration": {
+        "type": "string",
+        "value": "none"
+      },
+      "fontFamily": {
+        "type": "string",
+        "value": "DM Serif Display"
+      },
+      "fontWeight": {
+        "type": "number",
+        "value": 400
+      },
+      "fontStyle": {
+        "type": "string",
+        "value": "normal"
+      },
+      "fontStretch": {
+        "type": "string",
+        "value": "normal"
+      },
+      "letterSpacing": {
+        "type": "dimension",
+        "value": 0
+      },
+      "lineHeight": {
+        "type": "dimension",
+        "value": 34
+      },
+      "paragraphIndent": {
+        "type": "dimension",
+        "value": 0
+      },
+      "paragraphSpacing": {
+        "type": "dimension",
+        "value": 0
+      },
+      "textCase": {
+        "type": "string",
+        "value": "none"
+      }
+    },
+    "title-2": {
+      "description": "Section headings · DM Sans Bold 22/28",
+      "fontSize": {
+        "type": "dimension",
+        "value": 22
+      },
+      "textDecoration": {
+        "type": "string",
+        "value": "none"
+      },
+      "fontFamily": {
+        "type": "string",
+        "value": "DM Sans"
+      },
+      "fontWeight": {
+        "type": "number",
+        "value": 700
+      },
+      "fontStyle": {
+        "type": "string",
+        "value": "normal"
+      },
+      "fontStretch": {
+        "type": "string",
+        "value": "normal"
+      },
+      "letterSpacing": {
+        "type": "dimension",
+        "value": 0
+      },
+      "lineHeight": {
+        "type": "dimension",
+        "value": 28
+      },
+      "paragraphIndent": {
+        "type": "dimension",
+        "value": 0
+      },
+      "paragraphSpacing": {
+        "type": "dimension",
+        "value": 0
+      },
+      "textCase": {
+        "type": "string",
+        "value": "none"
+      }
+    },
+    "headline": {
+      "description": "Card titles, list item titles · DM Sans SemiBold 17/24",
+      "fontSize": {
+        "type": "dimension",
+        "value": 17
+      },
+      "textDecoration": {
+        "type": "string",
+        "value": "none"
+      },
+      "fontFamily": {
+        "type": "string",
+        "value": "DM Sans"
+      },
+      "fontWeight": {
+        "type": "number",
+        "value": 600
+      },
+      "fontStyle": {
+        "type": "string",
+        "value": "normal"
+      },
+      "fontStretch": {
+        "type": "string",
+        "value": "normal"
+      },
+      "letterSpacing": {
+        "type": "dimension",
+        "value": 0
+      },
+      "lineHeight": {
+        "type": "dimension",
+        "value": 24
+      },
+      "paragraphIndent": {
+        "type": "dimension",
+        "value": 0
+      },
+      "paragraphSpacing": {
+        "type": "dimension",
+        "value": 0
+      },
+      "textCase": {
+        "type": "string",
+        "value": "none"
+      }
+    },
+    "body": {
+      "description": "Default reading text · DM Sans Regular 15/22",
+      "fontSize": {
+        "type": "dimension",
+        "value": 15
+      },
+      "textDecoration": {
+        "type": "string",
+        "value": "none"
+      },
+      "fontFamily": {
+        "type": "string",
+        "value": "DM Sans"
+      },
+      "fontWeight": {
+        "type": "number",
+        "value": 400
+      },
+      "fontStyle": {
+        "type": "string",
+        "value": "normal"
+      },
+      "fontStretch": {
+        "type": "string",
+        "value": "normal"
+      },
+      "letterSpacing": {
+        "type": "dimension",
+        "value": 0
+      },
+      "lineHeight": {
+        "type": "dimension",
+        "value": 22
+      },
+      "paragraphIndent": {
+        "type": "dimension",
+        "value": 0
+      },
+      "paragraphSpacing": {
+        "type": "dimension",
+        "value": 0
+      },
+      "textCase": {
+        "type": "string",
+        "value": "none"
+      }
+    },
+    "callout": {
+      "description": "Buttons, chips, secondary emphasis · DM Sans Medium 14/20",
+      "fontSize": {
+        "type": "dimension",
+        "value": 14
+      },
+      "textDecoration": {
+        "type": "string",
+        "value": "none"
+      },
+      "fontFamily": {
+        "type": "string",
+        "value": "DM Sans"
+      },
+      "fontWeight": {
+        "type": "number",
+        "value": 500
+      },
+      "fontStyle": {
+        "type": "string",
+        "value": "normal"
+      },
+      "fontStretch": {
+        "type": "string",
+        "value": "normal"
+      },
+      "letterSpacing": {
+        "type": "dimension",
+        "value": 0
+      },
+      "lineHeight": {
+        "type": "dimension",
+        "value": 20
+      },
+      "paragraphIndent": {
+        "type": "dimension",
+        "value": 0
+      },
+      "paragraphSpacing": {
+        "type": "dimension",
+        "value": 0
+      },
+      "textCase": {
+        "type": "string",
+        "value": "none"
+      }
+    },
+    "caption": {
+      "description": "Metadata, seat labels, legal · DM Sans Regular 12/16",
+      "fontSize": {
+        "type": "dimension",
+        "value": 12
+      },
+      "textDecoration": {
+        "type": "string",
+        "value": "none"
+      },
+      "fontFamily": {
+        "type": "string",
+        "value": "DM Sans"
+      },
+      "fontWeight": {
+        "type": "number",
+        "value": 400
+      },
+      "fontStyle": {
+        "type": "string",
+        "value": "normal"
+      },
+      "fontStretch": {
+        "type": "string",
+        "value": "normal"
+      },
+      "letterSpacing": {
+        "type": "dimension",
+        "value": 0
+      },
+      "lineHeight": {
+        "type": "dimension",
+        "value": 16
+      },
+      "paragraphIndent": {
+        "type": "dimension",
+        "value": 0
+      },
+      "paragraphSpacing": {
+        "type": "dimension",
+        "value": 0
+      },
+      "textCase": {
+        "type": "string",
+        "value": "none"
+      }
+    },
+    "overline": {
+      "description": "Section labels, in capitals · DM Sans SemiBold 11/16",
+      "fontSize": {
+        "type": "dimension",
+        "value": 11
+      },
+      "textDecoration": {
+        "type": "string",
+        "value": "none"
+      },
+      "fontFamily": {
+        "type": "string",
+        "value": "DM Sans"
+      },
+      "fontWeight": {
+        "type": "number",
+        "value": 600
+      },
+      "fontStyle": {
+        "type": "string",
+        "value": "normal"
+      },
+      "fontStretch": {
+        "type": "string",
+        "value": "normal"
+      },
+      "letterSpacing": {
+        "type": "dimension",
+        "value": 0.6
+      },
+      "lineHeight": {
+        "type": "dimension",
+        "value": 16
+      },
+      "paragraphIndent": {
+        "type": "dimension",
+        "value": 0
+      },
+      "paragraphSpacing": {
+        "type": "dimension",
+        "value": 0
+      },
+      "textCase": {
+        "type": "string",
+        "value": "uppercase"
+      }
+    }
+  }
+}

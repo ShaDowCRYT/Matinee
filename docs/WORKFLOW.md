@@ -8,6 +8,7 @@
 - While building, run only the targeted tests. Run `node scripts/verify.mjs` ONCE at the end.
 - Evidence: show it only for the PRD requirement IDs in the task. Use real-database or real-Redis proofs ONLY for money, authentication, seat holds, idempotency, and concurrency. Everything else uses fakes.
 - Tests must pass with no `.env` file and no environment variables.
+- Tests must not depend on today's date. Use an injected or fake clock.
 
 ## Finish every task with
 
