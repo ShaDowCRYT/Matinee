@@ -1,4 +1,4 @@
-// Copied from rota: scripts/verify.mjs (9eb0544). Changes: Matinee env keys, title, and AsyncStorage is banned everywhere (not scoped to an offline folder).
+﻿// Copied from rota: scripts/verify.mjs (9eb0544). Changes: Matinee env keys, title, and AsyncStorage is banned everywhere (not scoped to an offline folder).
 import fs from "node:fs";
 import path from "node:path";
 import { spawnSync } from "node:child_process";
@@ -310,6 +310,52 @@ function checkAsyncStorageBanned() {
   return mark(label, hits.length === 0);
 }
 
+function checkDesignTokenRules() {
+  const label = "Rule scan: design tokens only";
+  log("\nRule scan: design tokens only");
+  const tokensFile = "app/src/theme/tokens.ts";
+  const files = [];
+  function walk(dir) {
+    for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+      const abs = path.join(dir, entry.name);
+      if (entry.isDirectory()) {
+        walk(abs);
+      } else if (/\.tsx?$/.test(entry.name)) {
+        files.push(abs);
+      }
+    }
+  }
+  const src = path.join(appDir, "src");
+  if (fs.existsSync(src)) walk(src);
+
+  const hits = [];
+  for (const abs of files) {
+    const rel = path.relative(root, abs).replace(/\\/g, "/");
+    if (rel === tokensFile) continue;
+    const isTest = /\.test\.(ts|tsx)$/.test(rel);
+    const lines = fs.readFileSync(abs, "utf8").split(/\r?\n/);
+    for (let i = 0; i < lines.length; i++) {
+      const code = (lines[i] ?? "").replace(/\/\/.*$/, "");
+      if (/(#[0-9a-fA-F]{3,8}\b|\brgba?\s*\()/.test(code)) {
+        hits.push(`${rel}:${i + 1}: color literal`);
+      }
+      if (!isTest && /\b(fontSize|fontFamily)\s*:/.test(code)) {
+        hits.push(`${rel}:${i + 1}: raw typography`);
+      }
+      if (!isTest && /\bborderRadius\s*:\s*\d/.test(code)) {
+        hits.push(`${rel}:${i + 1}: raw borderRadius`);
+      }
+      if (!isTest && /\b(padding[A-Za-z]*|margin[A-Za-z]*|gap|rowGap|columnGap)\s*:\s*-?\d/.test(code)) {
+        hits.push(`${rel}:${i + 1}: raw spacing`);
+      }
+    }
+  }
+  for (const hit of hits) {
+    log(`  Found: ${hit}`);
+  }
+  return mark(label, hits.length === 0);
+}
+
 function isEnvFile(name) {
   return (
     name === ".env" ||
@@ -453,6 +499,9 @@ function main() {
   if (!checkAsyncStorageBanned()) {
     return finish();
   }
+  if (!checkDesignTokenRules()) {
+    return finish();
+  }
   if (!runIsolatedServerTests()) {
     return finish();
   }
@@ -461,3 +510,4 @@ function main() {
 }
 
 main();
+
