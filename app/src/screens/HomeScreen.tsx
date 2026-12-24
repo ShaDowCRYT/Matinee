@@ -9,10 +9,10 @@ import { Skeleton } from "../components/Skeleton";
 import { StateView } from "../components/StateView";
 import { Text } from "../components/Text";
 import { useHealth } from "../features/health/useHealth";
-import { useTheme } from "../theme/useTheme";
+import { router } from "expo-router";
+import { tokens } from "../theme/tokens";
 
 export function HomeScreen() {
-  const theme = useTheme();
   const { data, error, isPending, isRefetching, refetch } = useHealth();
 
   const refresh = () => {
@@ -22,8 +22,8 @@ export function HomeScreen() {
   return (
     <Screen refreshing={isRefetching && !isPending} onRefresh={refresh}>
       <View>
-        <Text variant="title">Matinee</Text>
-        <Text variant="body" color={theme.colors.textMuted} style={{ marginTop: theme.spacing.xs }}>
+        <Text variant="display">Matinee</Text>
+        <Text variant="body" color="textSecondary" style={{ marginTop: tokens.space.xs }}>
           Server status
         </Text>
       </View>
@@ -39,32 +39,39 @@ export function HomeScreen() {
       ) : null}
 
       {!isPending && !error && data ? <HealthCard data={data} onRefresh={refresh} /> : null}
+
+      {__DEV__ ? (
+        <Button
+          label="Component gallery"
+          variant="ghost"
+          onPress={() => router.push("/dev/gallery")}
+          accessibilityLabel="Open component gallery"
+        />
+      ) : null}
     </Screen>
   );
 }
 
 function HealthSkeleton() {
-  const theme = useTheme();
   return (
     <Card>
-      <Skeleton width="40%" height={theme.typeScale.heading.lineHeight} />
-      <View style={{ marginTop: theme.spacing.md, gap: theme.spacing.sm }}>
-        <Skeleton height={theme.typeScale.label.lineHeight} />
-        <Skeleton height={theme.typeScale.label.lineHeight} />
+      <Skeleton width="40%" height={tokens.type.title2.lineHeight} />
+      <View style={{ marginTop: tokens.space.md, gap: tokens.space.sm }}>
+        <Skeleton height={tokens.type.callout.lineHeight} />
+        <Skeleton height={tokens.type.callout.lineHeight} />
       </View>
-      <View style={{ marginTop: theme.spacing.lg }}>
-        <Skeleton height={theme.sizes.touchTargetMin} radius={theme.radii.md} />
+      <View style={{ marginTop: tokens.space.lg }}>
+        <Skeleton height={48} radius={tokens.radius.md} />
       </View>
     </Card>
   );
 }
 
 function HealthCard({ data, onRefresh }: { data: HealthResponse; onRefresh: () => void }) {
-  const theme = useTheme();
   return (
     <Card>
-      <Text variant="heading">Ready</Text>
-      <View style={{ marginTop: theme.spacing.md, gap: theme.spacing.sm }}>
+      <Text variant="title2">Ready</Text>
+      <View style={{ marginTop: tokens.space.md, gap: tokens.space.sm }}>
         <StatusRow label="Database" value={data.database} />
         <StatusRow label="Redis" value={data.redis} />
       </View>
@@ -73,19 +80,18 @@ function HealthCard({ data, onRefresh }: { data: HealthResponse; onRefresh: () =
         variant="secondary"
         onPress={onRefresh}
         accessibilityLabel="Refresh server status"
-        style={{ marginTop: theme.spacing.lg }}
+        style={{ marginTop: tokens.space.lg }}
       />
     </Card>
   );
 }
 
 function StatusRow({ label, value }: { label: string; value: HealthResponse["database"] }) {
-  const theme = useTheme();
   const isOk = value === "ok";
   return (
     <View style={styles.row}>
-      <Text variant="label">{label}</Text>
-      <Text variant="label" color={isOk ? theme.colors.success : theme.colors.error}>
+      <Text variant="callout">{label}</Text>
+      <Text variant="callout" color={isOk ? "statusSuccess" : "statusError"}>
         {isOk ? "OK" : "Unavailable"}
       </Text>
     </View>
