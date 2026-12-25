@@ -70,3 +70,11 @@ Added custom fonts, dark/light mode, a component gallery, and automated tests fo
 Updated dependencies, replaced Expo Go with an EAS development build, and strengthened verification to prevent hardcoded layout values.
 
 In short: Matinee now has a consistent, reusable design system that closely follows its Figma designs.
+
+## 2026-12-25: Phase 8a, app foundation, onboarding and auth
+
+Phase 8a built Matinee's mobile foundation, including a centralized API client, secure session management, automatic token refresh, and first-launch routing.
+
+Implemented onboarding, welcome, sign-in and sign-up screens, alongside six reusable UI components, haptics, accessibility improvements, and Sentry error monitoring.
+
+In short: Matinee now has a working app foundation with onboarding and authentication ready for the next phase.

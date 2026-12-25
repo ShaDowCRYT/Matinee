@@ -99,6 +99,54 @@ No hex/rgba/font sizes/spacing/radii outside `app/src/theme/tokens.ts`.
 - A11y: per-seat label "Row X, seat N, ..."; 44px hit area; haptics for select/blocked.
 - Example: `<SeatMap seats={seats} seatStates={states} selectedIds={ids} onToggleSeat={toggle} maxSelectable={8} />`
 
+## PosterArt
+- Purpose: decorative abstract poster artwork for onboarding and welcome only.
+- Props: `kind` (sun/moon/ember), `width`, `height`, `style`.
+- States: sun/moon/ember.
+- Tokens: surface/accent/status/text colors, `tokens.radius.lg`.
+- A11y: hidden from screen readers (`accessible={false}`), no fictional film titles.
+- Example: `<PosterArt kind="sun" width={180} height={270} />`
+
+## PageDots
+- Purpose: horizontal paging indicator for intro slides.
+- Props: `count`, `activeIndex`.
+- States: active (22 x 8 accentDefault), inactive (8 x 8 borderStrong).
+- Tokens: accentDefault/borderStrong/radius.full/space.xxs.
+- A11y: decorative, hidden from screen readers.
+- Example: `<PageDots count={3} activeIndex={0} />`
+
+## FormAlert
+- Purpose: inline error or busy message above a form button.
+- Props: `tone` (error/busy), `message`.
+- States: error (statusError), busy (statusInfo), each with 14% tinted fill and 1pt border.
+- Tokens: status/statusInfo colors, radius.md, space.sm/md/xs.
+- A11y: `accessibilityRole="alert"`, label = message; announced.
+- Example: `<FormAlert tone="error" message="That email and password don't match." />`
+
+## TopBar
+- Purpose: screen top row with optional back button, centred title and right label.
+- Props: `title`, `showBack`, `onBack`, `rightLabel`, `accessibilityLabel`.
+- States: with/without back button.
+- Tokens: surfaceRaised/textPrimary/textSecondary/border/radius.full/space.
+- A11y: back button 44 x 44 with label.
+- Example: `<TopBar showBack rightLabel="MATINEE" onBack={goBack} />`
+
+## Ticker
+- Purpose: horizontal "NOW SHOWING" strip between hairlines on auth screens.
+- Props: `titles`.
+- States: titles loaded or empty (only "NOW SHOWING").
+- Tokens: borderSubtle/textAccent/accentDefault/textSecondary/space.
+- A11y: group label "Now showing: ..."; dot separators decorative.
+- Example: `<Ticker titles={["Film A", "Film B"]} />`
+
+## TabBar
+- Purpose: 4-tab bottom navigation.
+- Props: `activeKey` (home/search/tickets/account), `onSelect`.
+- States: active (textAccent SemiBold) and inactive (textSecondary).
+- Tokens: bg/borderSubtle/textAccent/textSecondary, `tokens.type.headline.fontFamily` with caption sizing.
+- A11y: `accessibilityRole="tab"`, `accessibilityState.selected`, each item 80 x 52.
+- Example: `<TabBar activeKey="home" onSelect={select} />`
+
 ## Helpers
 - **Icon**: 18 SVG icons (search, check, close, clock, eye, eye-off, alert, wifi-off, chevron-left/right, star, ticket, film, home, user, wheelchair, info, check-circle).
 - **Seat**: memoized seat cell.

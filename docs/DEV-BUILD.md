@@ -48,3 +48,13 @@ If needed, set the API URL before starting Expo:
 - **API unreachable:** confirm `http://<YOUR-PC-IP>:3100/health` loads from phone browser; start server with `npm run dev` in `server/`.
 - **Stuck bundle:** stop Metro and restart with `npx expo start --dev-client --port 8082 --clear`.
 - **Wrong app:** Expo Go will not work for this phase; use the installed Matinee dev build.
+## When you must rebuild the dev build
+
+These packages are native, so the Phase 7 APK does not contain them and a new EAS build is needed after this phase:
+- `expo-secure-store`
+- `expo-web-browser`
+- `@shopify/flash-list`
+- `react-native-qrcode-svg`
+- `@sentry/react-native`
+
+If you only changed JavaScript/TypeScript, you can reload Metro. If you added or changed a native package or config plugin, rebuild and reinstall the dev APK before testing on device.

@@ -15,6 +15,7 @@ Phase 7 implements the Figma design system in code (AGENTS rule 24, PRD F7/F8).
 - Figma match is enforced by test (`tokens.figma.test.ts`) against `docs/design-tokens.json` (colors, space, radius, type size/line height; 8-digit hex alpha stripped; nested `surface/raised` handled).
 - Motion durations (fast 120 / base 200 / slow 320 ms) are code-side choices; they are not in Figma.
 - Elevation includes only `elevation.toast` (y 8, blur 24, black 35%). No sheet elevation because Figma has none.
+- Phase 8a adds two code-side `type` keys that do not exist in Figma (`docs/design-tokens.json`) and do not change any Figma-matched value: `displayItalic` (DMSerifDisplay_400Regular_Italic, 34/40) for the italic accent phrase in the auth headlines, and `captionSemiBold` (DMSans_600SemiBold, 12/16) for the active tab label. `tokens.figma.test.ts` passes unchanged.
 
 ## Consequences
 - Visual changes must update tokens first, then components.
