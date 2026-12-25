@@ -18,6 +18,12 @@ import { PosterFade } from "../../components/PosterFade";
 import { ProgressRing } from "../../components/ProgressRing";
 import { SeatMap } from "../../components/SeatMap";
 import { makeLargeSeatFixture } from "../../components/SeatMap/seatMap.logic";
+import { PosterArt } from "../../components/PosterArt";
+import { PageDots } from "../../components/PageDots";
+import { FormAlert } from "../../components/FormAlert";
+import { TopBar } from "../../components/TopBar";
+import { Ticker } from "../../components/Ticker";
+import { TabBar, type TabKey } from "../../components/TabBar";
 
 export default function GalleryRoute() {
   if (!__DEV__) return <Redirect href="/" />;
@@ -38,6 +44,7 @@ function Gallery() {
   const [selectedTime, setSelectedTime] = useState("7pm");
   const seats = useMemo(() => makeLargeSeatFixture(), []);
   const [selectedSeats, setSelectedSeats] = useState<string[]>(["A-3", "A-4"]);
+  const [activeTab, setActiveTab] = useState<TabKey>("home");
   const seatStates = useMemo(() => {
     const map: Record<string, "sold" | "held" | "available"> = {};
     seats.forEach((s, i) => { if (i < 30) map[s.id] = "sold"; else if (i < 37) map[s.id] = "held"; });
@@ -140,6 +147,20 @@ function Gallery() {
           onToggleSeat={(id) => setSelectedSeats((prev) => prev.includes(id) ? prev.filter((x) => x !== id) : prev.length >= 8 ? prev : [...prev, id])}
           maxSelectable={8}
         />
+      </Section>
+
+      <Section title="Phase 8a components">
+        <Row>
+          <PosterArt kind="sun" width={120} height={180} />
+          <PosterArt kind="moon" width={120} height={180} />
+          <PosterArt kind="ember" width={120} height={180} />
+        </Row>
+        <PageDots count={3} activeIndex={1} />
+        <FormAlert tone="error" message="That email and password don't match. Check them and try again." />
+        <FormAlert tone="busy" message="Too many attempts. Try again in 2 minutes." />
+        <TopBar showBack rightLabel="MATINEE" />
+        <Ticker titles={["The Long Night Ahead", "Midnight in Lagos"]} />
+        <TabBar activeKey={activeTab} onSelect={setActiveTab} />
       </Section>
 
       <BottomSheet open={sheetOpen} onClose={() => setSheetOpen(false)} title="Order summary">

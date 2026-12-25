@@ -116,6 +116,11 @@ export const type = {
     fontSize: 34,
     lineHeight: 40,
   },
+  displayItalic: {
+    fontFamily: "DMSerifDisplay_400Regular_Italic",
+    fontSize: 34,
+    lineHeight: 40,
+  },
   title1: {
     fontFamily: "DMSerifDisplay_400Regular",
     fontSize: 28,
@@ -143,6 +148,11 @@ export const type = {
   },
   caption: {
     fontFamily: "DMSans_400Regular",
+    fontSize: 12,
+    lineHeight: 16,
+  },
+  captionSemiBold: {
+    fontFamily: "DMSans_600SemiBold",
     fontSize: 12,
     lineHeight: 16,
   },
