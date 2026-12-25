@@ -6,7 +6,7 @@ import { Text } from "../Text";
 import { Icon } from "../Icon";
 import type { InputProps } from "./types";
 
-export function Input({ kind = "text", label, value, onChangeText, placeholder, error, disabled = false, accessibilityLabel, onClear }: InputProps) {
+export function Input({ kind = "text", label, value, onChangeText, placeholder, error, disabled = false, accessibilityLabel, onClear, autoComplete, returnKeyType, onSubmitEditing, inputRef }: InputProps) {
   const { color } = useTheme();
   const [focused, setFocused] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
@@ -21,6 +21,7 @@ export function Input({ kind = "text", label, value, onChangeText, placeholder, 
       <View style={{ minHeight: 48, flexDirection: "row", alignItems: "center", borderColor, borderWidth, borderRadius: isSearch ? tokens.radius.full : tokens.radius.md, backgroundColor: color.surfaceRaised, paddingHorizontal: tokens.space.md }}>
         {isSearch ? <View style={{ marginRight: tokens.space.xs }}><Icon name="search" color="textSecondary" accessibilityLabel="Search" /></View> : null}
         <TextInput
+          ref={inputRef}
           value={value}
           onChangeText={onChangeText}
           placeholder={placeholder}
@@ -28,6 +29,9 @@ export function Input({ kind = "text", label, value, onChangeText, placeholder, 
           editable={!disabled}
           secureTextEntry={isPassword && !showPassword}
           accessibilityLabel={accessibilityLabel}
+          autoComplete={autoComplete}
+          returnKeyType={returnKeyType}
+          onSubmitEditing={onSubmitEditing}
           onFocus={() => setFocused(true)}
           onBlur={() => setFocused(false)}
           style={[{ flex: 1, minHeight: 44, color: color.textPrimary, paddingVertical: tokens.space.xs }, tokens.type.body]}

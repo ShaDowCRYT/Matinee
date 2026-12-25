@@ -9,6 +9,7 @@
 - Evidence: show it only for the PRD requirement IDs in the task. Use real-database or real-Redis proofs ONLY for money, authentication, seat holds, idempotency, and concurrency. Everything else uses fakes.
 - Tests must pass with no `.env` file and no environment variables.
 - Tests must not depend on today's date. Use an injected or fake clock.
+- Do not tamper with the last character of a base64url value in tests; it can decode to the same bytes. Change the payload or flip a real bit, and prove it in a loop.
 
 ## Finish every task with
 

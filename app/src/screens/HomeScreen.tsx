@@ -1,7 +1,8 @@
 import React from "react";
 import { StyleSheet, View } from "react-native";
 
-import { ApiError, HealthResponse } from "../api/client";
+import { NetworkError, TimeoutError } from "../api/errors";
+import type { HealthResponse } from "../api/client";
 import { Button } from "../components/Button";
 import { Card } from "../components/Card";
 import { Screen } from "../components/Screen";
@@ -99,16 +100,11 @@ function StatusRow({ label, value }: { label: string; value: HealthResponse["dat
 }
 
 function friendlyErrorMessage(error: unknown): string {
-  if (error instanceof ApiError) {
-    if (error.kind === "unreachable") {
-      return "Can't reach the server. Check your connection and try again.";
-    }
-    if (error.kind === "timeout") {
-      return "The server took too long to answer. Try again.";
-    }
-    if (error.kind === "service_unavailable") {
-      return formatServiceUnavailable(error.details);
-    }
+  if (error instanceof NetworkError) {
+    return "No connection. Check your internet and try again.";
+  }
+  if (error instanceof TimeoutError) {
+    return "The server took too long to answer. Try again.";
   }
   return "Something went wrong. Try again.";
 }

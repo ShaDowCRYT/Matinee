@@ -1,32 +1,54 @@
-// Copied from rota: app/src/api/client.ts (9eb0544). Changes: health endpoint is GET /health and dependency states are "ok" | "unavailable"; getHealthReady renamed to getHealth.
+// Copied from rota: app/src/api/client.ts (9eb0544). Changes: auth modes, JSON body helper, Idempotency-Key, 15 s timeout, single-flight refresh on 401, Matinee error classes, no console logging.
 import Constants from "expo-constants";
 
 import { ApiUrlError, resolveApiUrl } from "./apiUrl";
+import { createAuthedFetch, type RefreshResult } from "./authedFetch";
+import { NetworkError, TimeoutError } from "./errors";
+import type { FetchResponse } from "./types";
 
-export type DependencyStatus = "ok" | "unavailable";
-export type HealthStatus = "ok" | "error";
+export type AuthMode = "none" | "optional" | "required";
 
-export type HealthResponse = {
-  status: HealthStatus;
-  database: DependencyStatus;
-  redis: DependencyStatus;
+export type ApiFetchOptions = Omit<RequestInit, "body"> & {
+  auth?: AuthMode;
+  json?: unknown;
+  idempotencyKey?: string;
+  timeoutMs?: number;
 };
 
-export type ApiErrorKind = "unreachable" | "timeout" | "service_unavailable" | "unknown";
+export type HealthResponse = {
+  status: "ok" | "error";
+  database: "ok" | "unavailable";
+  redis: "ok" | "unavailable";
+};
 
-export class ApiError extends Error {
-  kind: ApiErrorKind;
-  details?: HealthResponse;
+export type ClientHooks = {
+  getAccessToken: () => string | null;
+  getRefreshToken: () => Promise<string | null>;
+  saveRefreshToken: (value: string) => Promise<void>;
+  setAccessToken: (accessToken: string) => void;
+  clearSession: () => Promise<void> | void;
+  refresh: (refreshToken: string) => Promise<RefreshResult>;
+  fetcher?: (url: string, init?: RequestInit) => Promise<FetchResponse>;
+  apiUrl?: string;
+};
 
-  constructor(kind: ApiErrorKind, message: string, details?: HealthResponse) {
-    super(message);
-    this.name = "ApiError";
-    this.kind = kind;
-    this.details = details;
-  }
+export const REQUEST_TIMEOUT_MS = 15000;
+
+let authedEngine: ((path: string, init?: ApiFetchOptions) => Promise<FetchResponse>) | null = null;
+let hooks: ClientHooks | null = null;
+
+export function configureApiClient(nextHooks: ClientHooks): void {
+  hooks = nextHooks;
+  authedEngine = createAuthedFetch({
+    fetcher: (path, init) => rawFetch(path, init, nextHooks.fetcher, nextHooks.apiUrl),
+    getAccessToken: nextHooks.getAccessToken,
+    getRefreshToken: nextHooks.getRefreshToken,
+    saveRefreshToken: nextHooks.saveRefreshToken,
+    refresh: nextHooks.refresh,
+    setAccessToken: nextHooks.setAccessToken,
+    clearSession: nextHooks.clearSession,
+  });
 }
-
-export const REQUEST_TIMEOUT_MS = 10000;
 
 export function getApiUrl(): string {
   const configuredUrl = process.env.EXPO_PUBLIC_API_URL;
@@ -39,35 +61,63 @@ export function getApiUrl(): string {
     if (!(error instanceof ApiUrlError)) {
       throw error;
     }
-    if (isDev) {
-      console.warn("No API URL configured. Set EXPO_PUBLIC_API_URL or connect to Metro.");
-    }
-    throw new ApiError("unreachable", error.message);
+    throw new NetworkError();
   }
 }
 
-export async function apiFetch(path: string, init: RequestInit = {}): Promise<Response> {
+export async function apiFetch(path: string, init: ApiFetchOptions = {}): Promise<FetchResponse> {
+  const auth = init.auth ?? "none";
+  if (auth === "required") {
+    if (!authedEngine) {
+      throw new NetworkError();
+    }
+    return authedEngine(path, init);
+  }
+  if (auth === "optional" && hooks?.getAccessToken()) {
+    if (!authedEngine) {
+      throw new NetworkError();
+    }
+    return authedEngine(path, init);
+  }
+  return rawFetch(path, init, hooks?.fetcher, hooks?.apiUrl);
+}
+
+export async function rawFetch(
+  path: string,
+  init: ApiFetchOptions = {},
+  transport?: (url: string, requestInit?: RequestInit) => Promise<FetchResponse>,
+  apiUrl?: string,
+): Promise<FetchResponse> {
   const controller = new AbortController();
-  const timeoutId = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
+  const timeoutMs = init.timeoutMs ?? REQUEST_TIMEOUT_MS;
+  const timeoutId = setTimeout(() => controller.abort(), timeoutMs);
 
   try {
     const headers = new Headers(init.headers);
     if (!headers.has("Accept")) {
       headers.set("Accept", "application/json");
     }
-    return await fetch(`${getApiUrl()}${path}`, {
+    if (init.json !== undefined) {
+      headers.set("Content-Type", "application/json");
+    }
+    if (init.idempotencyKey) {
+      headers.set("Idempotency-Key", init.idempotencyKey);
+    }
+    const fetcher = transport ?? ((url, requestInit) => fetch(url, requestInit));
+    return await fetcher(`${apiUrl ?? getApiUrl()}${path}`, {
       ...init,
       headers,
+      body: init.json !== undefined ? JSON.stringify(init.json) : undefined,
       signal: controller.signal,
     });
   } catch (error) {
     if (error instanceof Error && error.name === "AbortError") {
-      throw new ApiError("timeout", "Request timed out.");
+      throw new TimeoutError();
     }
-    if (error instanceof ApiError) {
+    if (error instanceof NetworkError || error instanceof TimeoutError) {
       throw error;
     }
-    throw new ApiError("unreachable", "Server unreachable.");
+    throw new NetworkError();
   } finally {
     clearTimeout(timeoutId);
   }
@@ -75,22 +125,19 @@ export async function apiFetch(path: string, init: RequestInit = {}): Promise<Re
 
 export async function getHealth(): Promise<HealthResponse> {
   const response = await apiFetch("/health", { method: "GET" });
-
   let data: unknown = null;
   try {
     data = await response.json();
   } catch {
     data = null;
   }
-
   if (isHealthResponse(data)) {
     if (!response.ok || data.status !== "ok") {
-      throw new ApiError("service_unavailable", "Service unavailable.", data);
+      throw new NetworkError();
     }
     return data;
   }
-
-  throw new ApiError("unknown", "Invalid server response.");
+  throw new NetworkError();
 }
 
 function isHealthResponse(value: unknown): value is HealthResponse {
@@ -98,11 +145,7 @@ function isHealthResponse(value: unknown): value is HealthResponse {
   const v = value as Record<string, unknown>;
   return (
     (v.status === "ok" || v.status === "error") &&
-    isDependencyStatus(v.database) &&
-    isDependencyStatus(v.redis)
+    (v.database === "ok" || v.database === "unavailable") &&
+    (v.redis === "ok" || v.redis === "unavailable")
   );
-}
-
-function isDependencyStatus(value: unknown): value is DependencyStatus {
-  return value === "ok" || value === "unavailable";
 }

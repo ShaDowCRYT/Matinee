@@ -9,7 +9,7 @@ Matinee is a cinema ticket booking app. Users browse films (data from TMDB, thro
 
 - Building: Mobile Task B, PRD Draft v1.0. The PRD is the source of truth. It lives at `docs/Matinee-PRD.md`.
 - If the PRD and this file disagree about what to build, stop and ask.
-- Current phase: **Phase 7 design system in code. Phases 0 to 6 are done.**
+- Current phase: **Phase 8a app foundation, onboarding and auth. Phases 0 to 7 are done.**
 - Platform: Android EAS development build (dev client). The developer works on Windows in PowerShell.
 - The developer is a beginner. Before each step, explain it in simple English. Explain any new term in one line. Do one task at a time and wait for "ok" before the next.
 
@@ -19,7 +19,7 @@ Never change, swap, upgrade, or "improve" these.
 
 **App**
 - React Native with Expo SDK 58, expo-router. Android EAS development build (dev client, not Expo Go).
-- TanStack Query (server state), Zustand (client state), expo-secure-store (tokens), FlashList (lists).
+- TanStack Query (server state), Zustand (client state), expo-secure-store (tokens), @shopify/flash-list (lists).
 - react-native-reanimated and react-native-gesture-handler (animation, gestures, SeatMap zoom and pan, BottomSheet).
 - expo-haptics, expo-image (progressive, cached images), expo-web-browser (hosted checkout), expo-font, react-native-svg with react-native-qrcode-svg (QR ticket), @sentry/react-native.
 - @expo-google-fonts/dm-sans, @expo-google-fonts/dm-serif-display, expo-linear-gradient, expo-dev-client. react-native-worklets only if the installed reanimated version requires it.
@@ -96,7 +96,7 @@ Breaking ANY rule below means the task FAILED, even if the code runs and the tes
 
 **Design and UI**
 24. Hex and rgba colours are allowed ONLY in `app/src/theme/tokens.ts`. No hard-coded colors, font sizes, spacing, radii, shadows, or durations outside `app/src/theme/tokens.ts`. No `margin: 13`. Spacing uses multiples of 4.
-25. Never build a screen before the developer shares its Figma frame (link or screenshot). Match the frame. If the frame and the PRD disagree, stop and ask.
+25. Never build a screen before its Figma export exists in docs/design/screens/ (an export of the Figma frame counts as the shared frame). Match the frame. If the frame and the PRD disagree, stop and ask.
 26. Every screen has designed loading (skeleton, not spinner), empty, and error states. A blank screen is a bug.
 27. Every pressable and image has an accessibility label. Touch targets at least 44 by 44. Text scales with the system font size. Text contrast at least 4.5:1 in both themes.
 28. Components live in `app/src/components/` and use only tokens. Screens compose components; they do not restyle them inline.
@@ -193,3 +193,17 @@ Stop and ask. Never guess.
 - For anything the PRD or this file does not settle, give at most 2 options with one recommendation and wait for the developer's answer. Then record it in `docs/decisions/`.
 - If two rules conflict, or the PRD is unclear, stop and say exactly which lines conflict.
 
+## 8. Phase 8 app rules
+
+8.1 Screens are built only from components in `app/src/components`. If a screen needs something new, add it as a component first (tokens only, documented in `COMPONENTS.md`, shown in the gallery).
+8.2 The server is the authority. The app shows prices, fees, totals, statuses and seat availability exactly as the server sends them. It never calculates money, never decides that a payment succeeded, and never assumes a seat is free or held.
+8.3 Server data goes through TanStack Query; client-only state through Zustand or React state. The refresh token lives in SecureStore only; the access token lives in memory only. No AsyncStorage.
+8.4 Every screen has loading (Skeleton, not a spinner), empty and error versions as in the spec. A blank screen is a bug.
+8.5 API errors are handled by their code through `api/errors.ts`. 429 and 503 show the Busy state with Retry; network failures show the Offline state. Never show raw server messages, status codes or stack traces.
+8.6 Copy: sentence case, no exclamation marks, no "please". Use the spec's wording.
+8.7 Polling uses the interval the server returns (availability `pollAfterMs`, waiting room `pollAfterSeconds`). Stop polling when the screen loses focus or the app goes to the background; refetch immediately on return.
+8.8 Money is shown by one helper (integer cents to "$9.00", no floating point division).
+8.9 Dates and times are shown in Africa/Lagos time.
+8.10 Accessibility on every screen: labels, roles, 44 pt targets, text scaling to 1.4, announcements for toasts and alerts, reduce motion respected.
+8.11 Never log or send tokens, emails or payment details to the console, Sentry or any analytics.
+8.12 Fictional film titles appear only in the gallery and tests; real screens show server data.
