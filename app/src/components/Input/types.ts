@@ -14,6 +14,7 @@ export type InputProps = {
   accessibilityLabel: string;
   onClear?: () => void;
   autoComplete?: TextInputProps["autoComplete"];
+  autoFocus?: boolean;
   returnKeyType?: TextInputProps["returnKeyType"];
   onSubmitEditing?: TextInputProps["onSubmitEditing"];
   inputRef?: React.Ref<React.ElementRef<typeof TextInput>>;

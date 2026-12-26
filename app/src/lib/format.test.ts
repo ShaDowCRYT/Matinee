@@ -65,4 +65,21 @@ describe("format helpers", () => {
       isToday: false,
     });
   });
+
+  it("matches Intl Africa/Lagos output when using the UTC+1 fallback path", () => {
+    const now = new Date("2026-12-18T12:00:00.000Z");
+    expect(lagosDateKey("2026-12-18T23:30:00.000Z", true)).toBe("2026-12-19");
+    expect(formatTime("2026-12-18T22:30:00.000Z", true)).toBe("23:30");
+    expect(formatTime("2026-12-18T23:30:00.000Z", true)).toBe("00:30");
+    expect(formatDateChip("2026-12-18T22:30:00.000Z", now, true)).toEqual({
+      day: "TODAY",
+      dateNumber: "18",
+      isToday: true,
+    });
+    expect(formatDateChip("2026-12-18T23:30:00.000Z", now, true)).toEqual({
+      day: "SAT",
+      dateNumber: "19",
+      isToday: false,
+    });
+  });
 });

@@ -6,7 +6,7 @@ import { Text } from "../Text";
 import { Icon } from "../Icon";
 import type { InputProps } from "./types";
 
-export function Input({ kind = "text", label, value, onChangeText, placeholder, error, disabled = false, accessibilityLabel, onClear, autoComplete, returnKeyType, onSubmitEditing, inputRef }: InputProps) {
+export function Input({ kind = "text", label, value, onChangeText, placeholder, error, disabled = false, accessibilityLabel, onClear, autoComplete, autoFocus, returnKeyType, onSubmitEditing, inputRef }: InputProps) {
   const { color } = useTheme();
   const [focused, setFocused] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
@@ -30,6 +30,7 @@ export function Input({ kind = "text", label, value, onChangeText, placeholder, 
           secureTextEntry={isPassword && !showPassword}
           accessibilityLabel={accessibilityLabel}
           autoComplete={autoComplete}
+          autoFocus={autoFocus}
           returnKeyType={returnKeyType}
           onSubmitEditing={onSubmitEditing}
           onFocus={() => setFocused(true)}

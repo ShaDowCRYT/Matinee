@@ -52,6 +52,7 @@ export function SearchScreen() {
           onClear={() => setQuery("")}
           placeholder="Search films"
           accessibilityLabel="Search films"
+          autoFocus
         />
       </View>
 
