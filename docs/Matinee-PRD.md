@@ -91,6 +91,7 @@ Each requirement has an ID for traceability. "Check" says how you prove it works
 | AUTH-4 | Tokens stored in the app with expo-secure-store only. Single-flight token refresh in the app. | Code review. Copied app tests pass. |
 | AUTH-5 | Rate limit sign-up and login per IP and per email with Redis. Fails closed. | Test: the Nth request returns 429. |
 | AUTH-6 | Google sign-in (decision D-4: only if copying Rota's module is cheap). | Login works on the dev build. |
+| AUTH-7 | Server-side sign-up password policy: NFKC normalisation, 10 to 128 characters, common-password blocklist, no email local part (4+ chars) or "matinee", no repetitive or straight-run-only passwords, plus Have I Been Pwned k-anonymity breach check that fails open. Weak sign-up returns 400 `WEAK_PASSWORD` with `details.reasons`. Login keeps accepting existing weak passwords and uses a dummy argon2 verify for unknown emails so response timing matches. | Tests cover every reason alone and combined, 9/10/128/129 boundaries, NFKC, injected breach fetch (found, not found, timeout, HTTP 500, padding), login with an old weak password, the dummy verify path, and the `WEAK_PASSWORD` body shape. App tests cover reason copy and priority. |
 
 ## F2. TMDB backend for frontend
 

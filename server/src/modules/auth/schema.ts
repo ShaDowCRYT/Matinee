@@ -1,11 +1,17 @@
-import { z } from "zod";
+﻿import { z } from "zod";
+import { PASSWORD_EMAIL_MAX_LENGTH, PASSWORD_MAX_LENGTH } from "./passwordPolicy.js";
 
-export const credentialsSchema = z.object({
-  email: z.string().trim().toLowerCase().email("Invalid email").max(254),
-  password: z.string().min(10, "Invalid password").max(128),
+export const signupSchema = z.object({
+  email: z.string().trim().toLowerCase().email("Invalid email").max(PASSWORD_EMAIL_MAX_LENGTH),
+  password: z.string().max(PASSWORD_MAX_LENGTH),
 });
 
-export type Credentials = z.infer<typeof credentialsSchema>;
+export const loginSchema = z.object({
+  email: z.string().trim().toLowerCase().email("Invalid email").max(PASSWORD_EMAIL_MAX_LENGTH),
+  password: z.string().max(PASSWORD_MAX_LENGTH),
+});
+
+export type Credentials = z.infer<typeof signupSchema>;
 
 export const refreshTokenSchema = z.object({
   refreshToken: z.string().min(20).max(200),

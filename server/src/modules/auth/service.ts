@@ -14,6 +14,7 @@ import type {
   TokenPair,
 } from "./types.js";
 import { DuplicateEmailError } from "./types.js";
+import type { PasswordPolicyResult } from "./passwordPolicy.js";
 
 const MS_PER_DAY = 24 * 60 * 60 * 1000;
 
@@ -21,11 +22,18 @@ function invalidRefreshError(): HttpError {
   return new HttpError(401, "Invalid or expired token", "INVALID_REFRESH_TOKEN");
 }
 
+export type PasswordValidator = (
+  password: string,
+  email: string,
+) => Promise<PasswordPolicyResult>;
+
 export interface AuthServiceDeps {
   repository: AuthRepository;
   passwords: PasswordService;
   tokens: TokenIssuer;
   refreshTtlDays: number;
+  passwordValidator?: PasswordValidator;
+  onDummyVerify?: (hash: string) => void;
 }
 
 export interface AuthService {
@@ -46,6 +54,12 @@ export function createAuthService(deps: AuthServiceDeps): AuthService {
       dummyHashPromise = deps.passwords.hash("timing-equalisation-value");
     }
     return dummyHashPromise;
+  };
+
+  const verifyWithDummy = async (password: string): Promise<void> => {
+    const hash = await dummyHash();
+    deps.onDummyVerify?.(hash);
+    await deps.passwords.verify(hash, password);
   };
 
   const createRefreshToken = async (
@@ -71,6 +85,20 @@ export function createAuthService(deps: AuthServiceDeps): AuthService {
 
   return {
     async signup(email, password) {
+      const existing = await deps.repository.findByEmail(email);
+      if (existing !== undefined) {
+        throw new HttpError(409, "Email already in use", "EMAIL_TAKEN");
+      }
+
+      if (deps.passwordValidator !== undefined) {
+        const result = await deps.passwordValidator(password, email);
+        if (!result.ok) {
+          throw new HttpError(400, "Weak password", "WEAK_PASSWORD", {
+            details: { reasons: result.reasons },
+          });
+        }
+      }
+
       const passwordHash = await deps.passwords.hash(password);
       let user;
       try {
@@ -86,10 +114,13 @@ export function createAuthService(deps: AuthServiceDeps): AuthService {
 
     async login(email, password) {
       const user = await deps.repository.findByEmail(email);
-      const storedHash = user?.passwordHash ?? (await dummyHash());
-      const passwordMatches = await deps.passwords.verify(storedHash, password);
+      if (user === undefined) {
+        await verifyWithDummy(password);
+        throw new HttpError(401, "Invalid email or password", "INVALID_CREDENTIALS");
+      }
+      const passwordMatches = await deps.passwords.verify(user.passwordHash, password);
 
-      if (user === undefined || !passwordMatches) {
+      if (!passwordMatches) {
         throw new HttpError(401, "Invalid email or password", "INVALID_CREDENTIALS");
       }
 

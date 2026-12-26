@@ -1,5 +1,5 @@
 import type { FetchResponse } from "./types";
-import { isRecord, parseRetryAfter } from "./responses";
+import { isRecord, parseRetryAfter } from "./responseUtils";
 
 export type ErrorKind = "field" | "toast" | "busy" | "offline" | "fatal";
 
@@ -8,9 +8,33 @@ export type ErrorMapping = {
   kind: ErrorKind;
 };
 
+export type PasswordWeakReason =
+  | "TOO_SHORT"
+  | "CONTAINS_EMAIL"
+  | "TOO_SIMPLE"
+  | "TOO_COMMON"
+  | "BREACHED";
+
+export const passwordWeakReasonCopy: Record<PasswordWeakReason, string> = {
+  TOO_SHORT: "Use at least 10 characters.",
+  TOO_COMMON: "That password is too common. Try a few unrelated words.",
+  BREACHED: "That password has appeared in a data breach. Choose a different one.",
+  CONTAINS_EMAIL: "Your password can't contain your email.",
+  TOO_SIMPLE: "Make it less predictable. A phrase of a few unrelated words works well.",
+};
+
+const passwordWeakReasonOrder: readonly PasswordWeakReason[] = [
+  "TOO_SHORT",
+  "CONTAINS_EMAIL",
+  "TOO_SIMPLE",
+  "TOO_COMMON",
+  "BREACHED",
+];
+
 export type ApiErrorCode =
   | "INVALID_CREDENTIALS"
   | "EMAIL_TAKEN"
+  | "WEAK_PASSWORD"
   | "RATE_LIMITED"
   | "RATE_LIMIT_UNAVAILABLE"
   | "INVALID_REQUEST"
@@ -47,6 +71,10 @@ export const errorTable: Record<ApiErrorCode, ErrorMapping> = {
   },
   EMAIL_TAKEN: {
     copy: "This email already has an account. Sign in instead.",
+    kind: "field",
+  },
+  WEAK_PASSWORD: {
+    copy: "Use at least 10 characters. A phrase of a few unrelated words works well.",
     kind: "field",
   },
   RATE_LIMITED: {
@@ -136,6 +164,7 @@ export class ApiError extends Error {
   readonly retryAfterSeconds?: number;
   readonly endpoint?: string;
   readonly method?: string;
+  readonly weakPasswordReasons?: readonly PasswordWeakReason[];
 
   constructor(
     status: number,
@@ -144,6 +173,7 @@ export class ApiError extends Error {
     retryAfterSeconds?: number,
     endpoint?: string,
     method?: string,
+    weakPasswordReasons?: readonly PasswordWeakReason[],
   ) {
     super(message ?? errorTable[code]?.copy ?? "Something went wrong. Try again.");
     this.name = "ApiError";
@@ -152,6 +182,7 @@ export class ApiError extends Error {
     this.retryAfterSeconds = retryAfterSeconds;
     this.endpoint = endpoint;
     this.method = method;
+    this.weakPasswordReasons = weakPasswordReasons;
   }
 }
 
@@ -191,6 +222,17 @@ export function mapApiError(error: unknown): ErrorMapping & { code: ApiErrorCode
         copy: `Too many attempts. Try again in ${minutes} ${minutes === 1 ? "minute" : "minutes"}.`,
       };
     }
+    if (error.code === "WEAK_PASSWORD") {
+      const reason = passwordWeakReasonOrder.find((candidate) =>
+        error.weakPasswordReasons?.includes(candidate),
+      );
+      return {
+        ...mapped,
+        code: error.code,
+        retryAfterSeconds: error.retryAfterSeconds,
+        copy: reason ? passwordWeakReasonCopy[reason] : mapped.copy,
+      };
+    }
     return { ...mapped, code: error.code, retryAfterSeconds: error.retryAfterSeconds };
   }
   return { ...errorTable.UNKNOWN_ERROR, code: "UNKNOWN_ERROR" };
@@ -216,7 +258,19 @@ export async function readApiFailure(
     parseRetryAfter(response),
     endpoint,
     method,
+    readWeakPasswordReasons(body),
   );
+}
+
+function readWeakPasswordReasons(body: unknown): readonly PasswordWeakReason[] | undefined {
+  if (!isRecord(body) || !isRecord(body.details) || !Array.isArray(body.details.reasons)) {
+    return undefined;
+  }
+  const reasons = body.details.reasons.filter(
+    (reason): reason is PasswordWeakReason =>
+      typeof reason === "string" && reason in passwordWeakReasonCopy,
+  );
+  return reasons.length > 0 ? reasons : undefined;
 }
 
 function readCode(body: unknown): ApiErrorCode {

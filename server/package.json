@@ -23,7 +23,8 @@
     "holds:check": "tsx scripts/holds-check.ts",
     "checkout:check": "tsx scripts/checkout-check.ts",
     "refunds:check": "tsx scripts/refunds-check.ts",
-    "waiting-room:check": "tsx scripts/waiting-room-check.ts"
+    "waiting-room:check": "tsx scripts/waiting-room-check.ts",
+    "password-policy:check": "tsx scripts/password-policy-check.ts"
   },
   "keywords": [],
   "author": "",

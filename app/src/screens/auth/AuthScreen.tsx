@@ -83,6 +83,8 @@ export function AuthScreen({ mode }: { mode: AuthModeScreen }) {
       if (error instanceof ApiError) {
         if (error.code === "EMAIL_TAKEN") {
           setEmailError("This email already has an account. Sign in instead.");
+        } else if (error.code === "WEAK_PASSWORD") {
+          setPasswordError(mapApiError(error).copy);
         } else if (error.code === "INVALID_CREDENTIALS") {
           setAlert({
             tone: "error",

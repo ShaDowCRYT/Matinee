@@ -10,6 +10,7 @@ import { Pool } from "pg";
 import { bookings, seats, showtimes, users } from "../src/db/schema.js";
 import { closeRedis, getRedis } from "../src/lib/redis.js";
 import { hashRateLimitValue } from "../src/middleware/rateLimit.js";
+import { proofPassword } from "./proofPassword.js";
 
 const currentDir = path.dirname(fileURLToPath(import.meta.url));
 const baseUrl = "http://127.0.0.1:3100";
@@ -120,7 +121,7 @@ async function signup(label: string): Promise<ProofUser> {
   const email = `phase6-${label}-${randomUUID().slice(0, 8)}@example.com`;
   const response = await api("/auth/signup", {
     method: "POST",
-    body: { email, password: "Phase6ProofPass1!" },
+    body: { email, password: proofPassword("phase6") },
   });
   expect(response.status === 201, `signup ${label} failed: ${response.status}/${codeOf(response)}`);
   const user = response.json?.user;

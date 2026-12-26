@@ -1,4 +1,4 @@
-import { configureApiClient } from "../../api/client";
+import { apiFetch, configureApiClient } from "../../api/client";
 import { ApiError, NetworkError, TimeoutError } from "../../api/errors";
 import { refreshSession, getMe, logout, logoutAll, signIn as signInApi, signUp as signUpApi } from "./api";
 import { useSessionStore } from "./session";
@@ -20,8 +20,13 @@ export function createAuthActions(deps: AuthActionsDeps) {
     try {
       const tokens = await refreshSession(stored);
       await deps.storage.saveRefreshToken(tokens.refreshToken);
-      deps.store.getState().setAccessToken(tokens.accessToken);
-      const user = await getMe();
+      const user = await getMe((path, init) =>
+        apiFetch(path, {
+          ...init,
+          auth: "none",
+          headers: { Authorization: `Bearer ${tokens.accessToken}` },
+        }),
+      );
       deps.store.getState().setSignedIn(user, tokens.accessToken);
     } catch (error) {
       if (error instanceof NetworkError || error instanceof TimeoutError) {
