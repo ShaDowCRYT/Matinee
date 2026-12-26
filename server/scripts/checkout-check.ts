@@ -20,6 +20,7 @@ import { createOrdersRepository } from "../src/modules/orders/repository.js";
 import { createOrdersService } from "../src/modules/orders/service.js";
 import { createFlutterwaveProvider } from "../src/providers/payments/flutterwave.js";
 import { logDatabaseError } from "./safeDatabaseError.js";
+import { proofPassword } from "./proofPassword.js";
 
 const currentDir = path.dirname(fileURLToPath(import.meta.url));
 dotenv.config({ path: path.resolve(currentDir, "../.env"), quiet: true });
@@ -103,7 +104,7 @@ async function main(): Promise<void> {
 
     const chosen = available.slice(0, 2);
     const email = `proof+checkout+${randomUUID()}@example.com`.toLowerCase();
-    const password = "correct horse battery staple";
+    const password = proofPassword("checkout-customer");
     const signup = await authService.signup(email, password);
 
     const holdsService = createHoldsService({

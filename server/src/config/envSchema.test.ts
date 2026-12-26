@@ -142,4 +142,12 @@ describe("feature flags", () => {
       envSchema.safeParse({ ...baseEnv, RUN_WORKER: "1" }).success,
     ).toBe(false);
   });
+
+  it("defaults PASSWORD_BREACH_CHECK on in production and off otherwise", () => {
+    expect(parseEnvironment(baseEnv).PASSWORD_BREACH_CHECK).toBe(false);
+    expect(parseEnvironment({ ...baseEnv, NODE_ENV: "development" }).PASSWORD_BREACH_CHECK).toBe(false);
+    expect(envSchema.safeParse({ ...baseEnv, PASSWORD_BREACH_CHECK: "yes" }).success).toBe(false);
+    expect(parseEnvironment({ ...baseEnv, PASSWORD_BREACH_CHECK: "on" }).PASSWORD_BREACH_CHECK).toBe(true);
+    expect(parseEnvironment({ ...baseEnv, PASSWORD_BREACH_CHECK: "off" }).PASSWORD_BREACH_CHECK).toBe(false);
+  });
 });

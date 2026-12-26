@@ -38,12 +38,13 @@ import type { TicketVerificationResponse } from "../src/modules/tickets/types.js
 import { createFlutterwaveProvider } from "../src/providers/payments/flutterwave.js";
 import type { PaymentProvider, RefundResult } from "../src/providers/payments/types.js";
 import { logDatabaseError } from "./safeDatabaseError.js";
+import { proofPassword } from "./proofPassword.js";
 
 const currentDir = path.dirname(fileURLToPath(import.meta.url));
 dotenv.config({ path: path.resolve(currentDir, "../.env"), quiet: true });
 
-const ADMIN_PASSWORD = "correct horse battery admin proof";
-const CUSTOMER_PASSWORD = "correct horse battery staple";
+const ADMIN_PASSWORD = proofPassword("refunds-admin");
+const CUSTOMER_PASSWORD = proofPassword("checkout-customer");
 
 interface HttpJsonResponse<T> {
   status: number;

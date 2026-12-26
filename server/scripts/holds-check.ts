@@ -16,6 +16,7 @@ import { createHoldsRepository } from "../src/modules/holds/repository.js";
 import { createHoldsService } from "../src/modules/holds/service.js";
 import { createHoldStore } from "../src/modules/holds/store.js";
 import { logDatabaseError } from "./safeDatabaseError.js";
+import { proofPassword } from "./proofPassword.js";
 
 const currentDir = path.dirname(fileURLToPath(import.meta.url));
 dotenv.config({ path: path.resolve(currentDir, "../.env"), quiet: true });
@@ -66,7 +67,7 @@ async function main(): Promise<void> {
   if (!foreign) throw new Error("No foreign-screen seat found.");
   void foreignSeat;
 
-  const password = "correct horse battery staple";
+  const password = proofPassword("holds");
   const createdUserIds: string[] = [];
 
   async function makeUser(label: string) {

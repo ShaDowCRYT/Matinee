@@ -8,7 +8,7 @@ import {
   signupRateLimit,
   type RateLimiter,
 } from "../../middleware/rateLimit.js";
-import { credentialsSchema, refreshTokenSchema } from "./schema.js";
+import { loginSchema, refreshTokenSchema, signupSchema } from "./schema.js";
 import type { AuthService } from "./service.js";
 
 export function createAuthRouter(
@@ -18,7 +18,7 @@ export function createAuthRouter(
   const router = Router();
 
   router.post("/auth/signup", signupRateLimit(limiter), async (req, res, next) => {
-    const parsed = credentialsSchema.safeParse(req.body);
+    const parsed = signupSchema.safeParse(req.body);
     if (!parsed.success) {
       next(new HttpError(400, "Invalid request", "INVALID_REQUEST"));
       return;
@@ -35,7 +35,7 @@ export function createAuthRouter(
     loginIpRateLimit(limiter),
     loginEmailRateLimit(limiter),
     async (req, res, next) => {
-      const parsed = credentialsSchema.safeParse(req.body);
+      const parsed = loginSchema.safeParse(req.body);
       if (!parsed.success) {
         next(new HttpError(400, "Invalid request", "INVALID_REQUEST"));
         return;

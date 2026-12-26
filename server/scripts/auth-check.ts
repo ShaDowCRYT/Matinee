@@ -14,6 +14,7 @@ import { createTokenIssuer } from "../src/lib/tokens.js";
 import { createAuthRepository } from "../src/modules/auth/repository.js";
 import { createAuthService } from "../src/modules/auth/service.js";
 import { logDatabaseError } from "./safeDatabaseError.js";
+import { proofPassword } from "./proofPassword.js";
 
 const currentDir = path.dirname(fileURLToPath(import.meta.url));
 dotenv.config({ path: path.resolve(currentDir, "../.env"), quiet: true });
@@ -24,7 +25,7 @@ function shortId(id: string): string {
 
 async function main(): Promise<void> {
   const email = `proof+${randomUUID()}@example.com`;
-  const password = "correct horse battery staple";
+  const password = proofPassword("auth");
 
   // Ensure pool is created from env-loaded config.
   getPool();
