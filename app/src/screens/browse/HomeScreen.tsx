@@ -170,37 +170,39 @@ export function HomeScreen() {
         )}
       </View>
 
-      <View style={styles.section}>
-        <Text variant="headline" color="textPrimary" style={styles.sectionTitle}>
-          Coming soon
-        </Text>
-        {upcoming.isLoading ? (
-          <View style={styles.skeletonRail}>
-            {SKELETON_ITEMS.map((item) => (
-              <MovieCard key={item} title="" layout="rail" loading />
-            ))}
-          </View>
-        ) : (
-          <FlashList<MovieSummary>
-            data={upcomingList}
-            horizontal
-            showsHorizontalScrollIndicator={false}
-            keyExtractor={(item) => String(item.id)}
-            contentContainerStyle={styles.railContent}
-            ItemSeparatorComponent={() => <View style={styles.railGap} />}
-            renderItem={({ item }) => (
-              <MovieCard
-                layout="rail"
-                title={item.title}
-                posterUrl={item.posterUrl}
-                ratingLabel={formatRating(item.rating)}
-                ratingValue={Number(formatRating(item.rating))}
-                onPress={() => openMovie(item.id)}
-              />
-            )}
-          />
-        )}
-      </View>
+      {upcoming.isLoading || upcomingList.length > 0 ? (
+        <View style={styles.section}>
+          <Text variant="headline" color="textPrimary" style={styles.sectionTitle}>
+            Coming soon
+          </Text>
+          {upcoming.isLoading ? (
+            <View style={styles.skeletonRail}>
+              {SKELETON_ITEMS.map((item) => (
+                <MovieCard key={item} title="" layout="rail" loading />
+              ))}
+            </View>
+          ) : (
+            <FlashList<MovieSummary>
+              data={upcomingList}
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              keyExtractor={(item) => String(item.id)}
+              contentContainerStyle={styles.railContent}
+              ItemSeparatorComponent={() => <View style={styles.railGap} />}
+              renderItem={({ item }) => (
+                <MovieCard
+                  layout="rail"
+                  title={item.title}
+                  posterUrl={item.posterUrl}
+                  ratingLabel={formatRating(item.rating)}
+                  ratingValue={Number(formatRating(item.rating))}
+                  onPress={() => openMovie(item.id)}
+                />
+              )}
+            />
+          )}
+        </View>
+      ) : null}
     </ScrollView>
   );
 }
