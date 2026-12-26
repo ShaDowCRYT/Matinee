@@ -3,6 +3,8 @@ import type { FetchResponse } from "./types";
 
 import { ApiError, readApiFailure } from "./errors";
 
+export { isRecord, parseRetryAfter } from "./responseUtils";
+
 export async function ensureOk(
   response: FetchResponse,
   endpoint?: string,
@@ -13,21 +15,10 @@ export async function ensureOk(
   }
 }
 
-export function parseRetryAfter(response: FetchResponse): number | undefined {
-  const value = response.headers.get("Retry-After");
-  if (!value) return undefined;
-  const seconds = Number(value);
-  return Number.isFinite(seconds) && seconds >= 0 ? Math.ceil(seconds) : undefined;
-}
-
 export async function parseJson(response: FetchResponse): Promise<unknown> {
   try {
     return await response.json();
   } catch {
     throw new ApiError(response.status, "UNKNOWN_ERROR");
   }
-}
-
-export function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
 }
