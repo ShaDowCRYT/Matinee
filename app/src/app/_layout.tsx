@@ -18,6 +18,7 @@ import { SafeAreaProvider, SafeAreaView } from "react-native-safe-area-context";
 
 import { tokens } from "../theme/tokens";
 import { ThemeProvider, useTheme } from "../theme/useTheme";
+import { ToastProvider } from "../components/Toast";
 import { authActions, authStorage, configureSessionClient } from "../features/auth/actions";
 import { startBootGuard } from "../features/auth/bootRestore";
 import { useSessionStore } from "../features/auth/session";
@@ -55,6 +56,9 @@ function RootStack() {
         <Stack.Screen name="welcome" />
         <Stack.Screen name="(auth)" />
         <Stack.Screen name="(tabs)" />
+        <Stack.Screen name="movie/[tmdbId]" />
+        <Stack.Screen name="movie/[tmdbId]/showtimes" />
+        <Stack.Screen name="book/[showtimeId]" />
         <Stack.Screen name="dev/gallery" />
       </Stack>
     </SafeAreaView>
@@ -140,7 +144,9 @@ export default function RootLayout() {
       <SafeAreaProvider>
         <QueryClientProvider client={queryClient}>
           <ThemeProvider>
-            {bootError ? <BootErrorView onRetry={handleRetry} /> : <RootStack />}
+            <ToastProvider>
+              {bootError ? <BootErrorView onRetry={handleRetry} /> : <RootStack />}
+            </ToastProvider>
           </ThemeProvider>
         </QueryClientProvider>
       </SafeAreaProvider>
