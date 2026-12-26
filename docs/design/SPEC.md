@@ -50,7 +50,7 @@ Both screens share one layout, top to bottom:
      - Sign up: "One account for every film, every cinema, and every ticket you book."
    - Hairline (1 pt, borderSubtle).
    - Input kind text, label "Email". Input kind password, label "Password" (placeholder "Your password" on sign in, "Create a password" on sign up).
-   - Sign up only: hint under the password, caption textSecondary: "Use at least 8 characters." (replaced by the field error when invalid).
+   - Sign up only: hint under the password, caption textSecondary: "Use at least 10 characters. A phrase of a few unrelated words works well." (replaced by the field error when invalid).
    - FormAlert slot (error or busy) above the button.
    - Primary Medium full width: "Sign in" / "Create account".
    - Flexible space pushing the card to the bottom.
@@ -58,7 +58,7 @@ Both screens share one layout, top to bottom:
    - Bottom padding space.xl.
 4. States:
    - Sign in: default; wrong details (fields filled, FormAlert error "That email and password don't match. Check them and try again."); loading (button Loading "Signing in…"); rate limited (FormAlert busy "Too many sign-in attempts. Try again in N minutes.", button disabled).
-   - Sign up: default; field errors (email error "This email already has an account. Sign in instead.", password error "Use at least 8 characters."); loading (button "Creating account…").
+    - Sign up: default; field errors (email error "This email already has an account. Sign in instead.", password error "Use at least 10 characters." or, for server WEAK_PASSWORD, the first reason in order TOO_SHORT, CONTAINS_EMAIL, TOO_SIMPLE, TOO_COMMON, BREACHED: "Use at least 10 characters.", "Your password can't contain your email.", "Make it less predictable. A phrase of a few unrelated words works well.", "That password is too common. Try a few unrelated words.", "That password has appeared in a data breach. Choose a different one."); loading (button "Creating account…").
    - No "Forgot password".
 
 ## 3. Browse
