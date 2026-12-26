@@ -22,6 +22,7 @@ const settings = [
   "FLUTTERWAVE_SECRET_KEY",
   "FLUTTERWAVE_SECRET_HASH",
   "TICKET_SIGNING_SECRET",
+  "PASSWORD_BREACH_CHECK",
 ] as const;
 
 const saved = new Map<string, string | undefined>();
@@ -63,6 +64,11 @@ const modules = [
   "providers/payments/types.ts",
   "providers/payments/flutterwave.ts",
   "providers/payments/fake.ts",
+  "modules/auth/commonPasswords.ts",
+  "modules/auth/passwordPolicy.ts",
+  "modules/auth/schema.ts",
+  "modules/auth/service.ts",
+  "modules/auth/routes.ts",
 ].map((file) => join(srcRoot, file));
 
 describe("configuration-free imports", () => {

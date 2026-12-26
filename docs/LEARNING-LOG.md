@@ -78,3 +78,11 @@ Phase 8a built Matinee's mobile foundation, including a centralized API client, 
 Implemented onboarding, welcome, sign-in and sign-up screens, alongside six reusable UI components, haptics, accessibility improvements, and Sentry error monitoring.
 
 In short: Matinee now has a working app foundation with onboarding and authentication ready for the next phase.
+
+## 2026-12-26: Phase 8a, sign-up password policy
+
+Sign-up now checks passwords on the server for length, common and predictable patterns, email fragments, and known data breaches using Have I Been Pwned k-anonymity, with the breach lookup failing open if the service is unreachable.
+
+Weak sign-ups return stable reasons that the app maps to specific messages under the password field, while login still accepts older weaker passwords and runs a dummy hash check for unknown emails so timing does not reveal registered accounts.
+
+Added AUTH-7, decision 0037, updated the proof scripts to use strong passwords, and all verification checks passed.

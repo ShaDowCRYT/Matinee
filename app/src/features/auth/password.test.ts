@@ -14,10 +14,10 @@ describe("password rule shared by validation and copy", () => {
     expect(MAX_PASSWORD_LENGTH).toBe(128);
   });
 
-  it("derives both the hint and field error from the same minimum", () => {
-    expect(passwordHint).toBe(`Use at least ${MIN_PASSWORD_LENGTH} characters.`);
-    expect(passwordTooShortError).toBe(passwordHint);
-    expect(passwordHint).toBe("Use at least 10 characters.");
+  it("shows the full hint and the short field error from the same minimum", () => {
+    expect(passwordHint).toBe("Use at least 10 characters. A phrase of a few unrelated words works well.");
+    expect(passwordTooShortError).toBe("Use at least 10 characters.");
+    expect(passwordTooShortError).toContain(`${MIN_PASSWORD_LENGTH}`);
   });
 
   it("validates against the same minimum", () => {

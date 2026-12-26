@@ -170,9 +170,12 @@ export const envSchema = z.object({
   ),
   FLUTTERWAVE_SECRET_KEY: z.preprocess(emptyToUndefined, z.string().trim().min(1).optional()),
   FLUTTERWAVE_SECRET_HASH: z.preprocess(emptyToUndefined, z.string().trim().min(1).optional()),
+  PASSWORD_BREACH_CHECK: z.preprocess(emptyToUndefined, z.enum(["on", "off"]).optional()),
 });
 
-export type Environment = z.infer<typeof envSchema>;
+export type Environment = Omit<z.infer<typeof envSchema>, "PASSWORD_BREACH_CHECK"> & {
+  PASSWORD_BREACH_CHECK: boolean;
+};
 
 export class EnvironmentError extends Error {
   constructor(message: string) {
@@ -237,5 +240,10 @@ export function parseEnvironment(values: NodeJS.ProcessEnv): Environment {
     );
   }
 
-  return env;
+  return {
+    ...env,
+    PASSWORD_BREACH_CHECK:
+      env.PASSWORD_BREACH_CHECK === "on" ||
+      (env.PASSWORD_BREACH_CHECK === undefined && env.NODE_ENV === "production"),
+  };
 }

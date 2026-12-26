@@ -6,6 +6,7 @@ import { fakeResponse } from "../test/fakes";
 const SERVER_CODES = [
   "INVALID_CREDENTIALS",
   "EMAIL_TAKEN",
+  "WEAK_PASSWORD",
   "RATE_LIMITED",
   "RATE_LIMIT_UNAVAILABLE",
   "INVALID_REQUEST",
@@ -72,5 +73,63 @@ describe("error table", () => {
     );
     expect(error.code).toBe("RATE_LIMITED");
     expect(error.retryAfterSeconds).toBe(90);
+  });
+
+  it("maps every WEAK_PASSWORD reason to its exact copy", async () => {
+    const cases = [
+      ["TOO_SHORT", "Use at least 10 characters."],
+      ["TOO_COMMON", "That password is too common. Try a few unrelated words."],
+      ["BREACHED", "That password has appeared in a data breach. Choose a different one."],
+      ["CONTAINS_EMAIL", "Your password can't contain your email."],
+      ["TOO_SIMPLE", "Make it less predictable. A phrase of a few unrelated words works well."],
+    ] as const;
+
+    for (const [reason, copy] of cases) {
+      const error = await readApiFailure(
+        fakeResponse({ status: 400, body: { error: "Weak password", code: "WEAK_PASSWORD", details: { reasons: [reason] } } }),
+      );
+      expect(mapApiError(error)).toEqual({
+        code: "WEAK_PASSWORD",
+        kind: "field",
+        copy,
+        retryAfterSeconds: undefined,
+      });
+    }
+  });
+
+  it("shows only the first WEAK_PASSWORD reason in priority order", async () => {
+    const error = await readApiFailure(
+      fakeResponse({
+        status: 400,
+        body: {
+          error: "Weak password",
+          code: "WEAK_PASSWORD",
+          details: { reasons: ["BREACHED", "TOO_COMMON", "TOO_SIMPLE", "CONTAINS_EMAIL", "TOO_SHORT"] },
+        },
+      }),
+    );
+    expect(mapApiError(error).copy).toBe("Use at least 10 characters.");
+  });
+
+  it("maps a partial WEAK_PASSWORD reason list by priority", async () => {
+    const error = await readApiFailure(
+      fakeResponse({
+        status: 400,
+        body: {
+          error: "Weak password",
+          code: "WEAK_PASSWORD",
+          details: { reasons: ["BREACHED", "TOO_COMMON"] },
+        },
+      }),
+    );
+    expect(mapApiError(error).copy).toBe("That password is too common. Try a few unrelated words.");
+  });
+
+  it("falls back to the hint copy when WEAK_PASSWORD has no known reasons", async () => {
+    const error = await readApiFailure(
+      fakeResponse({ status: 400, body: { error: "Weak password", code: "WEAK_PASSWORD" } }),
+    );
+    expect(mapApiError(error).copy).toBe(errorTable.WEAK_PASSWORD.copy);
+    expect(mapApiError(error).kind).toBe("field");
   });
 });

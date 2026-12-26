@@ -14,6 +14,7 @@ import { createFixedWindowRateLimiter, createRedisFixedWindowLimiter, hashRateLi
 import { createAuthRepository } from "./modules/auth/repository.js";
 import { createAuthRouter } from "./modules/auth/routes.js";
 import { createAuthService } from "./modules/auth/service.js";
+import { createPwnedBreachChecker, validatePassword } from "./modules/auth/passwordPolicy.js";
 import { createAdminRepository } from "./modules/admin/repository.js";
 import { createAdminRouter } from "./modules/admin/routes.js";
 import { createAdminService } from "./modules/admin/service.js";
@@ -60,6 +61,10 @@ initSentry({ dsn: env.SENTRY_DSN, environment: env.NODE_ENV });
 const redis = getRedis(env.REDIS_URL);
 configureReadYourWrites(createRedisReadYourWrites(redis));
 
+const breachCheck = createPwnedBreachChecker({
+  enabled: env.PASSWORD_BREACH_CHECK,
+  logger,
+});
 const authService = createAuthService({
   repository: createAuthRepository(getDatabase(), getReadDatabase()),
   passwords: createPasswordService(),
@@ -68,6 +73,7 @@ const authService = createAuthService({
     ttlSeconds: 15 * 60,
   }),
   refreshTtlDays: 30,
+  passwordValidator: (password, email) => validatePassword(password, email, { breachCheck }),
 });
 
 const cacheStore = {
