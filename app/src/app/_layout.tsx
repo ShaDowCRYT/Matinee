@@ -17,6 +17,7 @@ import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { SafeAreaProvider, SafeAreaView } from "react-native-safe-area-context";
 
 import { ThemeProvider, useTheme } from "../theme/useTheme";
+import { ToastProvider } from "../components/Toast";
 import { authActions, authStorage, configureSessionClient } from "../features/auth/actions";
 import { useSessionStore } from "../features/auth/session";
 import { initSentry } from "../lib/sentry";
@@ -47,6 +48,9 @@ function RootStack() {
         <Stack.Screen name="welcome" />
         <Stack.Screen name="(auth)" />
         <Stack.Screen name="(tabs)" />
+        <Stack.Screen name="movie/[tmdbId]" />
+        <Stack.Screen name="movie/[tmdbId]/showtimes" />
+        <Stack.Screen name="book/[showtimeId]" />
         <Stack.Screen name="dev/gallery" />
       </Stack>
     </SafeAreaView>
@@ -94,7 +98,9 @@ export default function RootLayout() {
       <SafeAreaProvider>
         <QueryClientProvider client={queryClient}>
           <ThemeProvider>
-            <RootStack />
+            <ToastProvider>
+              <RootStack />
+            </ToastProvider>
           </ThemeProvider>
         </QueryClientProvider>
       </SafeAreaProvider>
