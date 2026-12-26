@@ -20,3 +20,4 @@ Phase 8b adds the public browse screens (3a Home, 3b Search, 4a Film detail, 4b 
    - Search idle state omits a genre-chip suggestion list because the server has no genre endpoint.
    - `Chip` `soldOut` state is unused because the showtime list endpoint does not report sold-out status.
    - Home hero metadata uses genres (or rating) because `/movies/now-playing` returns `MovieSummary` without `runtimeMinutes` or `certification`.
+   - When `upcoming` returns an empty list, Home hides the entire "Coming soon" section (keeping skeleton while loading and error/offline states). See decision 0012 Phase 8 update for the `/discover/movie` upcoming query and 60 s empty-list cache TTL.
