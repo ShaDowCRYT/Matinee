@@ -24,6 +24,7 @@ import { FormAlert } from "../../components/FormAlert";
 import { TopBar } from "../../components/TopBar";
 import { Ticker } from "../../components/Ticker";
 import { TabBar, type TabKey } from "../../components/TabBar";
+import { HoldTimer } from "../../components/HoldTimer";
 
 export default function GalleryRoute() {
   if (!__DEV__) return <Redirect href="/" />;
@@ -161,6 +162,14 @@ function Gallery() {
         <TopBar showBack rightLabel="MATINEE" />
         <Ticker titles={["The Long Night Ahead", "Midnight in Lagos"]} />
         <TabBar activeKey={activeTab} onSelect={setActiveTab} />
+      </Section>
+
+      <Section title="Phase 8c components">
+        <Row>
+          <HoldTimer remainingMs={9 * 60 * 1000 + 30 * 1000} />
+          <HoldTimer remainingMs={90 * 1000} />
+        </Row>
+        <Text variant="caption" color="textSecondary">Hold timer turns error color under 2 minutes.</Text>
       </Section>
 
       <BottomSheet open={sheetOpen} onClose={() => setSheetOpen(false)} title="Order summary">
