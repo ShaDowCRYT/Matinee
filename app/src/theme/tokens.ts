@@ -111,6 +111,11 @@ export type TypeStyle = {
 };
 
 export const type = {
+  position: {
+    fontFamily: "DMSerifDisplay_400Regular",
+    fontSize: 96,
+    lineHeight: 100,
+  },
   display: {
     fontFamily: "DMSerifDisplay_400Regular",
     fontSize: 34,
