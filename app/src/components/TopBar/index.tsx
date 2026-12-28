@@ -7,7 +7,7 @@ import { Icon } from "../Icon";
 import { Text } from "../Text";
 import type { TopBarProps } from "./types";
 
-export function TopBar({ title, showBack = false, onBack, rightLabel, accessibilityLabel }: TopBarProps) {
+export function TopBar({ title, showBack = false, onBack, rightLabel, right, accessibilityLabel }: TopBarProps) {
   const { color } = useTheme();
   return (
     <View
@@ -33,7 +33,7 @@ export function TopBar({ title, showBack = false, onBack, rightLabel, accessibil
       </View>
       {title ? <Text variant="headline" color="textPrimary" style={{ flex: 1, textAlign: "center" }}>{title}</Text> : null}
       <View style={{ minWidth: 44, alignItems: "flex-end" }}>
-        {rightLabel ? <Text variant="overline" color="textSecondary">{rightLabel}</Text> : null}
+        {right ?? (rightLabel ? <Text variant="overline" color="textSecondary">{rightLabel}</Text> : null)}
       </View>
     </View>
   );
