@@ -124,12 +124,20 @@ No hex/rgba/font sizes/spacing/radii outside `app/src/theme/tokens.ts`.
 - Example: `<FormAlert tone="error" message="That email and password don't match." />`
 
 ## TopBar
-- Purpose: screen top row with optional back button, centred title and right label.
-- Props: `title`, `showBack`, `onBack`, `rightLabel`, `accessibilityLabel`.
-- States: with/without back button.
+- Purpose: screen top row with optional back button, centred title and right label/node.
+- Props: `title`, `showBack`, `onBack`, `rightLabel`, `right`, `accessibilityLabel`.
+- States: with/without back button; optional right content (e.g. HoldTimer).
 - Tokens: surfaceRaised/textPrimary/textSecondary/border/radius.full/space.
 - A11y: back button 44 x 44 with label.
-- Example: `<TopBar showBack rightLabel="MATINEE" onBack={goBack} />`
+- Example: `<TopBar showBack title="Choose seats" onBack={goBack} right={<HoldTimer remainingMs={ms} />} />`
+
+## HoldTimer
+- Purpose: show remaining seat-hold time.
+- Props: `remainingMs`, `accessibilityLabel`.
+- States: normal (textAccent), urgent under 2:00 (statusError).
+- Tokens: textAccent/statusError/type.callout/space.
+- A11y: `accessibilityRole="timer"`, label announces remaining time; 44pt min height.
+- Example: `<HoldTimer remainingMs={remainingMs} />`
 
 ## Ticker
 - Purpose: horizontal "NOW SHOWING" strip between hairlines on auth screens.

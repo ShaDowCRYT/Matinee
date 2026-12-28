@@ -1,4 +1,4 @@
-export type HapticKind = "light" | "selection" | "warning";
+export type HapticKind = "light" | "selection" | "success" | "warning";
 
 export async function haptic(kind: HapticKind, reduceMotionEnabled: boolean): Promise<void> {
   if (reduceMotionEnabled) return;
@@ -6,6 +6,10 @@ export async function haptic(kind: HapticKind, reduceMotionEnabled: boolean): Pr
     const Haptics = await import("expo-haptics");
     if (kind === "selection") {
       await Haptics.selectionAsync();
+      return;
+    }
+    if (kind === "success") {
+      await Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
       return;
     }
     if (kind === "warning") {

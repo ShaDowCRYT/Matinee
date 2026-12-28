@@ -86,3 +86,10 @@ Sign-up now checks passwords on the server for length, common and predictable pa
 Weak sign-ups return stable reasons that the app maps to specific messages under the password field, while login still accepts older weaker passwords and runs a dummy hash check for unknown emails so timing does not reveal registered accounts.
 
 Added AUTH-7, decision 0037, updated the proof scripts to use strong passwords, and all verification checks passed.
+
+## 2026-12-27Phase 8c Waiting room, seats
+Phase 8c implemented Matinee's complete seat-booking experience, including the sign-in gate, waiting room, and interactive seat-selection screen.
+
+Added live availability polling, optimistic seat holds/releases, server-synchronised hold countdowns, and handling for expired, cancelled, offline, and busy states.
+
+Implemented protection against stale API responses and rapid repeated taps, with supporting tests and architectural documentation.
