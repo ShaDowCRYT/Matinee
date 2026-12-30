@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { AccessibilityInfo, ActivityIndicator, Pressable, StyleSheet, ViewStyle } from "react-native";
+import { AccessibilityInfo, ActivityIndicator, Pressable, StyleSheet, View, ViewStyle } from "react-native";
 import { useTheme } from "../../theme/useTheme";
 import { tokens } from "../../theme/tokens";
 import { Text } from "../Text";
@@ -62,7 +62,12 @@ export function Button({
       ]}
     >
       {loading ? (
-        <ActivityIndicator color={variant === "primary" ? color.textOnAccent : color.textPrimary} />
+        <View style={{ flexDirection: "row", alignItems: "center", gap: tokens.space.xs }}>
+          <ActivityIndicator color={variant === "primary" ? color.textOnAccent : color.textPrimary} />
+          <Text variant="callout" color={variant === "primary" ? "textOnAccent" : "textPrimary"}>
+            {label}
+          </Text>
+        </View>
       ) : (
         <Text variant="callout" color={isDisabled ? "textSecondary" : textColor}>
           {label}

@@ -54,6 +54,7 @@ export type ApiErrorCode =
   | "TMDB_UNAVAILABLE"
   | "ORDER_IN_PROGRESS"
   | "ORDER_NOT_CANCELLABLE"
+  | "ORDER_NOT_FOUND"
   | "IDEMPOTENCY_KEY_REQUIRED"
   | "IDEMPOTENCY_KEY_REUSED"
   | "PAYMENT_PROVIDER_UNAVAILABLE"
@@ -137,6 +138,10 @@ export const errorTable: Record<ApiErrorCode, ErrorMapping> = {
   ORDER_NOT_CANCELLABLE: {
     copy: "This order can't be cancelled right now.",
     kind: "toast",
+  },
+  ORDER_NOT_FOUND: {
+    copy: "We couldn't find that order.",
+    kind: "fatal",
   },
   IDEMPOTENCY_KEY_REQUIRED: {
     copy: "Something went wrong. Try again.",
