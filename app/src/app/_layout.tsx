@@ -59,6 +59,8 @@ function RootStack() {
         <Stack.Screen name="movie/[tmdbId]" />
         <Stack.Screen name="movie/[tmdbId]/showtimes" />
         <Stack.Screen name="book/[showtimeId]" />
+        <Stack.Screen name="book/order/[orderId]/confirming" />
+        <Stack.Screen name="ticket/[orderId]" />
         <Stack.Screen name="dev/gallery" />
       </Stack>
     </SafeAreaView>

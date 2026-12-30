@@ -158,3 +158,77 @@ export type WaitingRoomNotInQueue = {
 };
 
 export type WaitingRoomView = WaitingRoomAdmitted | WaitingRoomQueued | WaitingRoomNotInQueue;
+
+// Mirrored from server/src/modules/orders/types.ts and service.ts
+export type OrderStatus =
+  | "pending_payment"
+  | "paid"
+  | "failed"
+  | "expired"
+  | "refund_pending"
+  | "refunded";
+
+export type OrderSeatSummary = {
+  id: string;
+  rowLabel: string;
+  seatNumber: number;
+};
+
+export type CheckoutResponse = {
+  orderId: string;
+  status: "pending_payment";
+  checkoutUrl: string;
+  subtotalCents: number;
+  serviceFeeCents: number;
+  totalCents: number;
+  currency: string;
+  holdExpiresAt: string;
+};
+
+export type OrderResponse = {
+  orderId: string;
+  showtimeId: string;
+  status: OrderStatus;
+  subtotalCents: number;
+  serviceFeeCents: number;
+  totalCents: number;
+  currency: string;
+  providerTxId: string | null;
+  holdExpiresAt: string;
+  seats: OrderSeatSummary[];
+  showtime: {
+    id: string;
+    screenId: string;
+    startsAt: string;
+    status: ShowtimeStatus;
+  };
+  ticketToken?: string;
+};
+
+// Mirrored from server/src/modules/tickets/types.ts and service.ts
+export type TicketOrderStatus = "paid" | "refund_pending" | "refunded";
+
+export type TicketStatusFilter = "upcoming" | "past";
+
+export type TicketSeat = {
+  id: string;
+  rowLabel: string;
+  seatNumber: number;
+};
+
+export type TicketItem = {
+  orderId: string;
+  status: TicketOrderStatus;
+  film: string;
+  posterUrl: string | null;
+  cinema: string;
+  screen: string;
+  startsAt: string;
+  seats: TicketSeat[];
+  ticketToken?: string;
+};
+
+export type TicketList = {
+  tickets: TicketItem[];
+  nextCursor: string | null;
+};

@@ -41,6 +41,16 @@ Find your PC local IP (PowerShell):
 If needed, set the API URL before starting Expo:
 - `$env:EXPO_PUBLIC_API_URL = "http://<YOUR-PC-IP>:3100"`
 
+## 7) Local payment testing (Phase 8d)
+Flutterwave redirects to `PUBLIC_API_URL + /payments/return` after checkout. For the phone to open that page, the server's `PUBLIC_API_URL` must be the PC's LAN address, not `localhost`:
+- Set `PUBLIC_API_URL=http://<PC IP>:3100` in `server/.env` (the IP found with `Get-NetIPAddress` above; the same IP as `EXPO_PUBLIC_API_URL`). It must include `http://` and `:3100`. Without the port, Flutterwave returns to port 80 and the payment return page never loads.
+- `server/.env.example` lists the variable name only.
+- If Flutterwave refuses a non-HTTPS redirect URL, stop and tell the developer; payment will be tested after the Phase 10 deploy.
+
+After paying in the browser, finish the checkout proof with the order id (the transaction id is looked up automatically):
+- In `server/`: `npm run checkout:check -- finish --order <orderId>`
+- Optional: add `--tx <numeric transaction id>` if you already have it.
+
 ## Troubleshooting
 - **Same Wi-Fi:** phone and PC on same network; no VPN blocking local LAN.
 - **Windows Firewall:** allow inbound TCP ports **8082** (Metro) and **3100** (API) for private networks.

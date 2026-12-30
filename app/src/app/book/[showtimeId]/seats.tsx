@@ -395,7 +395,7 @@ export default function SeatSelectionRoute() {
             </View>
             <Text variant="callout" color="textSecondary">{priceLabel} per seat</Text>
           </Pressable>
-          <Button label="Continue" onPress={() => router.push(`/book/${showtimeId}/checkout` as never)} accessibilityLabel="Continue to checkout" />
+          <Button label="Continue" onPress={() => router.push(`/book/${showtimeId}/checkout?seatIds=${encodeURIComponent(selectedIds.join(","))}` as never)} accessibilityLabel="Continue to checkout" />
         </View>
       ) : (
         <View style={[styles.footer, { backgroundColor: color.surface, borderTopColor: color.borderSubtle }]}>

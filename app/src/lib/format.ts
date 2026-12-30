@@ -103,6 +103,12 @@ export function formatTime(iso: string, useFallback = false): string {
   return `${hour}:${minute}`;
 }
 
+export function formatShowtimeDateLabel(iso: string, now: Date = new Date()): string {
+  const chip = formatDateChip(iso, now);
+  const day = chip.isToday ? "Today" : `${chip.day} ${chip.dateNumber}`;
+  return `${day} · ${formatTime(iso)}`;
+}
+
 export function formatRating(rating: number): string {
   const clamped = Number.isFinite(rating) ? rating : 0;
   const tenths = Math.round(clamped * 10);

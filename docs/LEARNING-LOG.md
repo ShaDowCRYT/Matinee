@@ -93,3 +93,7 @@ Phase 8c implemented Matinee's complete seat-booking experience, including the s
 Added live availability polling, optimistic seat holds/releases, server-synchronised hold countdowns, and handling for expired, cancelled, offline, and busy states.
 
 Implemented protection against stale API responses and rapid repeated taps, with supporting tests and architectural documentation.
+
+## 2026-12-30: Phase 8d, pay and tickets
+
+Phase 8d built the app-side checkout, payment confirmation, and ticket experience. Checkout creates the order with idempotency protection, opens Flutterwave's hosted checkout, and handles leaving, expiry, and failure states. Confirming polls the server until the verified status arrives; the app never decides payment succeeded. Ticket and My tickets screens render server-issued QR tokens, with upcoming/past filters, pagination, pull-to-refresh, and paid/refund/error states. Added tests for checkout logic, polling, pagination, and ticket rules; app now has 120 passing tests. No server code changed.

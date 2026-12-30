@@ -1,24 +1,19 @@
 import React from "react";
-import { StyleSheet, View } from "react-native";
-import { router } from "expo-router";
+import { useLocalSearchParams } from "expo-router";
 
-import { Text } from "../../../components/Text";
-import { TopBar } from "../../../components/TopBar";
-import { useTheme } from "../../../theme/useTheme";
+import { CheckoutScreen } from "../../../screens/booking/CheckoutScreen";
 
-export default function CheckoutPlaceholderRoute() {
-  const { color } = useTheme();
+export default function CheckoutRoute() {
+  const params = useLocalSearchParams<{
+    showtimeId?: string;
+    seatIds?: string;
+    orderId?: string;
+  }>();
   return (
-    <View style={[styles.screen, { backgroundColor: color.bg }]}>
-      <TopBar title="Checkout" onBack={() => router.back()} />
-      <View style={styles.body}>
-        <Text variant="headline" color="textPrimary">Checkout</Text>
-      </View>
-    </View>
+    <CheckoutScreen
+      showtimeId={typeof params.showtimeId === "string" ? params.showtimeId : undefined}
+      seatIdsParam={typeof params.seatIds === "string" ? params.seatIds : undefined}
+      orderIdParam={typeof params.orderId === "string" ? params.orderId : undefined}
+    />
   );
 }
-
-const styles = StyleSheet.create({
-  screen: { flex: 1 },
-  body: { flex: 1, alignItems: "center", justifyContent: "center" },
-});

@@ -39,17 +39,45 @@ async function sleep(ms: number): Promise<void> {
   await new Promise((resolve) => setTimeout(resolve, ms));
 }
 
+async function checkPostgresReachable(): Promise<boolean> {
+  try {
+    await getPool().query("select 1");
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+async function checkApiReachable(baseUrl: string): Promise<boolean> {
+  try {
+    const response = await fetch(`${baseUrl.replace(/\/$/, "")}/health`, {
+      signal: AbortSignal.timeout(3000),
+    });
+    return response.ok;
+  } catch {
+    return false;
+  }
+}
+
 async function main(): Promise<void> {
   const mode = process.argv[2];
   if (mode !== "start" && mode !== "finish") {
-    throw new Error("Usage: tsx scripts/checkout-check.ts start | finish --order <id> --tx <transaction_id>");
+    throw new Error("Usage: tsx scripts/checkout-check.ts start | finish --order <id> [--tx <transaction_id>]");
   }
 
   const databaseUrl = process.env.DATABASE_URL;
   const redisUrl = process.env.REDIS_URL ?? "redis://127.0.0.1:6390";
+  const publicApiUrl = process.env.PUBLIC_API_URL ?? "http://127.0.0.1:3100";
   if (!databaseUrl) throw new Error("DATABASE_URL is required");
 
   getPool();
+  const postgresReachable = await checkPostgresReachable();
+  const apiReachable = postgresReachable ? await checkApiReachable(publicApiUrl) : false;
+  if (!postgresReachable || !apiReachable) {
+    console.log("Start Docker (docker compose up -d) and the server (npm run dev), then try again.");
+    return;
+  }
+
   const db = getDatabase();
   const redis = getRedis(redisUrl);
   const holdStore = createHoldStore({
@@ -65,7 +93,6 @@ async function main(): Promise<void> {
   if (mode === "start") {
     const secretKey = process.env.FLUTTERWAVE_SECRET_KEY;
     const secretHash = process.env.FLUTTERWAVE_SECRET_HASH;
-    const publicApiUrl = process.env.PUBLIC_API_URL ?? "http://127.0.0.1:3100";
     if (!secretKey || !secretHash) throw new Error("FLUTTERWAVE_SECRET_KEY and FLUTTERWAVE_SECRET_HASH are required for start mode");
 
     const authService = createAuthService({
@@ -157,14 +184,46 @@ async function main(): Promise<void> {
   }
 
   const orderId = argValue("--order");
-  const txId = argValue("--tx");
-  if (!orderId || !txId) {
-    throw new Error("finish mode requires --order <orderId> --tx <transaction_id>");
+  const txArg = argValue("--tx");
+  if (!orderId) {
+    throw new Error("finish mode requires --order <orderId>");
+  }
+  if (txArg !== undefined && !/^\d+$/.test(txArg)) {
+    throw new Error("--tx must be the numeric Flutterwave transaction id, not the order id.");
   }
   const secretHash = process.env.FLUTTERWAVE_SECRET_HASH;
   if (!secretHash) throw new Error("FLUTTERWAVE_SECRET_HASH is required for finish mode");
 
-  const baseUrl = process.env.PUBLIC_API_URL ?? "http://127.0.0.1:3100";
+  let txId: string;
+  if (txArg !== undefined) {
+    txId = txArg;
+  } else {
+    const secretKey = process.env.FLUTTERWAVE_SECRET_KEY;
+    if (!secretKey) throw new Error("FLUTTERWAVE_SECRET_KEY is required to look up the transaction");
+    const provider = createFlutterwaveProvider({ secretKey, secretHash });
+    let verifiedId: string;
+    try {
+      verifiedId = (await provider.verifyByReference(orderId)).providerTxId;
+    } catch {
+      console.log("tx: not found");
+      process.exitCode = 1;
+      return;
+    }
+    if (!/^\d+$/.test(verifiedId)) {
+      console.log("tx: not found");
+      process.exitCode = 1;
+      return;
+    }
+    txId = verifiedId;
+    console.log("tx: found");
+  }
+
+  const [orderBefore] = await db.select({ status: orders.status }).from(orders).where(eq(orders.id, orderId)).limit(1);
+  if (!orderBefore) throw new Error("Order not found");
+  console.log("mode=finish");
+  console.log(`statusBefore=${orderBefore.status}`);
+
+  const baseUrl = publicApiUrl;
   const webhookUrl = `${baseUrl.replace(/\/$/, "")}/webhooks/flutterwave`;
   const payload = {
     "event.type": "CARD_TRANSACTION",
@@ -178,7 +237,6 @@ async function main(): Promise<void> {
     headers: { "content-type": "application/json", "verif-hash": "wrong-hash" },
     body: JSON.stringify(payload),
   });
-  console.log("mode=finish");
   console.log(`wrongHashStatus=${wrong.status}`);
 
   const ok = await fetch(webhookUrl, {
@@ -216,7 +274,7 @@ async function main(): Promise<void> {
 
   const sold = await db.select({ seatId: bookings.seatId }).from(bookings).where(eq(bookings.showtimeId, orderRow.showtimeId));
 
-  console.log(`order=${short(orderId)} status=${orderRow.status} polled=${status}`);
+  console.log(`order=${short(orderId)} status=${orderRow.status} statusAfter=${orderRow.status} polled=${status}`);
   console.log(`bookings=${seatRows.map((s) => `${s.rowLabel}${s.seatNumber}`).join(",") || "(none)"}`);
   console.log(`ledgerCount=${ledgerRows.length}`);
   for (const row of ledgerRows) {

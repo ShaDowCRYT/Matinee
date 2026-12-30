@@ -25,6 +25,7 @@ import { TopBar } from "../../components/TopBar";
 import { Ticker } from "../../components/Ticker";
 import { TabBar, type TabKey } from "../../components/TabBar";
 import { HoldTimer } from "../../components/HoldTimer";
+import { Segmented } from "../../components/Segmented";
 
 export default function GalleryRoute() {
   if (!__DEV__) return <Redirect href="/" />;
@@ -46,6 +47,7 @@ function Gallery() {
   const seats = useMemo(() => makeLargeSeatFixture(), []);
   const [selectedSeats, setSelectedSeats] = useState<string[]>(["A-3", "A-4"]);
   const [activeTab, setActiveTab] = useState<TabKey>("home");
+  const [ticketFilter, setTicketFilter] = useState<"upcoming" | "past">("upcoming");
   const seatStates = useMemo(() => {
     const map: Record<string, "sold" | "held" | "available"> = {};
     seats.forEach((s, i) => { if (i < 30) map[s.id] = "sold"; else if (i < 37) map[s.id] = "held"; });
@@ -170,6 +172,23 @@ function Gallery() {
           <HoldTimer remainingMs={90 * 1000} />
         </Row>
         <Text variant="caption" color="textSecondary">Hold timer turns error color under 2 minutes.</Text>
+      </Section>
+
+      <Section title="Phase 8d components">
+        <Segmented
+          options={[
+            { key: "upcoming", label: "Upcoming" },
+            { key: "past", label: "Past" },
+          ]}
+          value={ticketFilter}
+          onChange={setTicketFilter}
+          accessibilityLabel="Ticket timeframe"
+        />
+        <Row>
+          <ProgressRing size={72} strokeWidth={6} progress={0.72} showValue={false} accessibilityLabel="72 percent complete" />
+          <Button label="Opening secure payment…" onPress={() => {}} loading accessibilityLabel="Opening secure payment…" />
+        </Row>
+        <Text variant="caption" color="textSecondary">Segmented switches Upcoming and Past tickets; loading buttons show a spinner beside the label.</Text>
       </Section>
 
       <BottomSheet open={sheetOpen} onClose={() => setSheetOpen(false)} title="Order summary">
