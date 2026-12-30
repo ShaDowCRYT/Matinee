@@ -14,7 +14,7 @@ No hex/rgba/font sizes/spacing/radii outside `app/src/theme/tokens.ts`.
 ## Button
 - Purpose: primary actions.
 - Props: `label`, `onPress`, `variant` (primary/secondary/ghost), `size` (medium/small), `loading`, `disabled`, `accessibilityLabel`.
-- States: default/pressed/disabled/loading.
+- States: default/pressed/disabled/loading (loading shows the spinner and the label, e.g. "Opening secure payment…").
 - Tokens: accent/surface/border/text/radius/space.
 - A11y: role button, label, min 44x44, disabled/busy state, light haptic (respects reduce motion).
 - Example: `<Button label="Continue" onPress={onContinue} accessibilityLabel="Continue to seats" />`
@@ -155,10 +155,18 @@ No hex/rgba/font sizes/spacing/radii outside `app/src/theme/tokens.ts`.
 - A11y: `accessibilityRole="tab"`, `accessibilityState.selected`, each item 80 x 52.
 - Example: `<TabBar activeKey="home" onSelect={select} />`
 
+## Segmented
+- Purpose: two-option switch for a list timeframe (Upcoming | Past).
+- Props: `options` (`{ key, label }[]`), `value`, `onChange`, `accessibilityLabel`.
+- States: active (surfaceRaised pill, textPrimary) and inactive (surface track, textSecondary).
+- Tokens: surface/surfaceRaised/textPrimary/textSecondary, radius.full, space.xxs.
+- A11y: `accessibilityRole="tablist"` container, each option is a `tab` with `accessibilityState.selected` and a 44pt minimum height.
+- Example: `<Segmented options={[{ key: "upcoming", label: "Upcoming" }, { key: "past", label: "Past" }]} value={when} onChange={setWhen} accessibilityLabel="Ticket timeframe" />`
+
 ## Helpers
 - **Icon**: 18 SVG icons (search, check, close, clock, eye, eye-off, alert, wifi-off, chevron-left/right, star, ticket, film, home, user, wheelchair, info, check-circle).
 - **Seat**: memoized seat cell.
 - **SeatLegend**: seat-state legend.
-- **ProgressRing**: circular progress.
+- **ProgressRing**: circular progress (optional `showValue=false` for an unlabelled ring).
 - **PosterFade**: gradient fade over poster.
 - **Screen/StateView**: layout/legacy state wrappers used by current screens.
