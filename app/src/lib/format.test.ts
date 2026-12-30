@@ -5,6 +5,7 @@ import {
   formatMoney,
   formatRating,
   formatRuntime,
+  formatShowtimeDateLabel,
   formatTime,
   lagosDateKey,
 } from "./format";
@@ -15,6 +16,22 @@ describe("format helpers", () => {
     expect(formatMoney(1250, "USD")).toBe("$12.50");
     expect(formatMoney(0, "USD")).toBe("$0.00");
     expect(formatMoney(605, "USD")).toBe("$6.05");
+  });
+
+  it("formats money with integer maths only for large, small and negative whole-cent values", () => {
+    expect(formatMoney(1, "USD")).toBe("$0.01");
+    expect(formatMoney(1605, "USD")).toBe("$16.05");
+    expect(formatMoney(1999, "USD")).toBe("$19.99");
+    expect(formatMoney(100000001, "USD")).toBe("$1000000.01");
+    expect(formatMoney(123456789, "USD")).toBe("$1234567.89");
+    expect(formatMoney(-5, "USD")).toBe("-$0.05");
+    expect(formatMoney(1944, "USD")).toBe("$19.44");
+  });
+
+  it("formats showtime date labels relative to an injected clock", () => {
+    const now = new Date("2026-12-27T12:00:00.000Z");
+    expect(formatShowtimeDateLabel("2026-12-27T16:30:00.000Z", now)).toBe("Today · 17:30");
+    expect(formatShowtimeDateLabel("2026-12-28T16:30:00.000Z", now)).toBe("MON 28 · 17:30");
   });
 
   it("formats runtime", () => {
