@@ -1,4 +1,4 @@
-﻿import { getErrorMessage } from "../../lib/errors.js";
+import { getErrorMessage } from "../../lib/errors.js";
 import { logger } from "../../lib/logger.js";
 import { readCacheJson, writeCacheJson, type CacheStore } from "../../lib/cache.js";
 import type { TmdbClient } from "./client.js";
@@ -19,9 +19,27 @@ const FRESH_TTL = {
   upcoming: 6 * 60 * 60,
   search: 60 * 60,
 } as const;
+const EMPTY_FRESH_TTL_SECONDS = 60;
 const STALE_TTL_SECONDS = 7 * 24 * 60 * 60;
 const FRESH_PREFIX = "tmdb:v1:fresh:";
 const STALE_PREFIX = "tmdb:v1:stale:";
+const LAGOS_TZ = "Africa/Lagos";
+
+const lagosDateFormatter = new Intl.DateTimeFormat("en-CA", {
+  timeZone: LAGOS_TZ,
+  year: "numeric",
+  month: "2-digit",
+  day: "2-digit",
+});
+
+function lagosDateOffset(now: Date, daysAhead: number): string {
+  const shifted = new Date(now.getTime() + daysAhead * 24 * 60 * 60 * 1000);
+  const parts = lagosDateFormatter.formatToParts(shifted);
+  const year = parts.find((p) => p.type === "year")?.value ?? "";
+  const month = parts.find((p) => p.type === "month")?.value ?? "";
+  const day = parts.find((p) => p.type === "day")?.value ?? "";
+  return `${year}-${month}-${day}`;
+}
 
 export interface TmdbServiceOptions {
   client: TmdbClient;
@@ -29,6 +47,7 @@ export interface TmdbServiceOptions {
   imageBaseUrl: string;
   region: string;
   language: string;
+  now?: () => Date;
 }
 
 function freshKey(name: string): string {
@@ -40,6 +59,7 @@ function staleKey(name: string): string {
 
 export function createTmdbService(options: TmdbServiceOptions) {
   const { client, cacheStore, imageBaseUrl, region, language } = options;
+  const now = options.now ?? (() => new Date());
   const inflight = new Map<string, Promise<unknown>>();
 
   async function readFresh<T>(name: string): Promise<T | undefined> {
@@ -55,8 +75,17 @@ export function createTmdbService(options: TmdbServiceOptions) {
     await writeCacheJson(cacheStore, freshKey(name), value, ttlSeconds);
     await writeCacheJson(cacheStore, staleKey(name), value, STALE_TTL_SECONDS);
   }
+  async function writeFreshOnly<T>(name: string, value: T, ttlSeconds: number): Promise<void> {
+    if (!cacheStore) return;
+    await writeCacheJson(cacheStore, freshKey(name), value, ttlSeconds);
+  }
 
-  async function cached<T>(name: string, ttlSeconds: number, loader: () => Promise<T>): Promise<TmdbServiceResult<T>> {
+  async function cached<T>(
+    name: string,
+    ttlSeconds: number,
+    loader: () => Promise<T>,
+    isEmpty?: (value: T) => boolean,
+  ): Promise<TmdbServiceResult<T>> {
     const fresh = await readFresh<T>(name);
     if (fresh !== undefined) return { data: fresh, stale: false };
 
@@ -66,7 +95,11 @@ export function createTmdbService(options: TmdbServiceOptions) {
     const promise = (async (): Promise<TmdbServiceResult<T>> => {
       try {
         const data = await loader();
-        await writeCopies(name, data, ttlSeconds);
+        if (isEmpty?.(data)) {
+          await writeFreshOnly(name, data, EMPTY_FRESH_TTL_SECONDS);
+        } else {
+          await writeCopies(name, data, ttlSeconds);
+        }
         return { data, stale: false };
       } catch (error) {
         if (error instanceof TmdbNotFoundError) throw error;
@@ -112,13 +145,35 @@ export function createTmdbService(options: TmdbServiceOptions) {
   }
 
   async function upcoming(page: number): Promise<TmdbServiceResult<MoviePage>> {
-    return cached(`upcoming:${region}:${language}:${page}`, FRESH_TTL.upcoming, async () => {
-      const [raw, map] = await Promise.all([
-        client.getJson("/movie/upcoming", { region, language, page }),
-        genreMap(),
-      ]);
-      return mapMoviePage(raw, { imageBaseUrl }, map);
-    });
+    const today = now();
+    const gte = lagosDateOffset(today, 1);
+    const lte = lagosDateOffset(today, 90);
+    return cached(
+      `upcoming:${region}:${language}:${page}`,
+      FRESH_TTL.upcoming,
+      async () => {
+        const [raw, map, currentPlaying] = await Promise.all([
+          client.getJson("/discover/movie", {
+            "primary_release_date.gte": gte,
+            "primary_release_date.lte": lte,
+            sort_by: "popularity.desc",
+            with_release_type: "2|3",
+            include_adult: "false",
+            language,
+            page,
+          }),
+          genreMap(),
+          nowPlaying(1).catch(() => ({ data: { page: 1, totalPages: 1, results: [] }, stale: false })),
+        ]);
+        const mapped = mapMoviePage(raw, { imageBaseUrl }, map);
+        const nowPlayingIds = new Set(currentPlaying.data.results.map((item) => item.id));
+        return {
+          ...mapped,
+          results: mapped.results.filter((item) => !nowPlayingIds.has(item.id)),
+        };
+      },
+      (data) => data.results.length === 0,
+    );
   }
 
   async function search(query: string, page: number): Promise<TmdbServiceResult<MoviePage>> {
