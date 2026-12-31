@@ -10,6 +10,7 @@
 - Tests must pass with no `.env` file and no environment variables.
 - Tests must not depend on today's date. Use an injected or fake clock.
 - Do not tamper with the last character of a base64url value in tests; it can decode to the same bytes. Change the payload or flip a real bit, and prove it in a loop.
+- If `npm audit` fails in CI, run `npm ls <package>` to find the parent, update only that package with `npm update <package> --prefer-online`, then re-run the lock file check and `npm ci`. Never use `npm audit fix --force`.
 
 ## Finish every task with
 
