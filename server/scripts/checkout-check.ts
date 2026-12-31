@@ -1,9 +1,9 @@
-﻿import { createHmac, randomUUID } from "node:crypto";
+import { createHmac, randomUUID } from "node:crypto";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 import dotenv from "dotenv";
-import { and, desc, eq, gt } from "drizzle-orm";
+import { and, eq, gt, sql } from "drizzle-orm";
 
 import { getDatabase, getPool, closePool } from "../src/db/pool.js";
 import { bookings, ledgerEntries, orderSeats, orders, refreshTokens, seats, showtimes, users } from "../src/db/schema.js";
@@ -179,6 +179,13 @@ async function main(): Promise<void> {
     console.log(`subtotalCents=${result.subtotalCents}`);
     console.log(`holdExpiresAt=${result.holdExpiresAt}`);
     console.log(`checkoutUrl=${result.checkoutUrl}`);
+    if (process.argv.includes("--cancel")) {
+      const cancelRes = await fetch(`${publicApiUrl.replace(/\/$/, "")}/orders/${result.orderId}/cancel`, {
+        method: "POST",
+        headers: { authorization: `Bearer ${signup.accessToken}` },
+      });
+      console.log(`cancelStatus=${cancelRes.status}`);
+    }
     console.log("next=Open checkoutUrl in browser, pay with Flutterwave test card, then copy transaction_id from the return page URL.");
     return;
   }
@@ -250,7 +257,7 @@ async function main(): Promise<void> {
   for (let i = 0; i < 20; i++) {
     const rows = await db.select({ status: orders.status }).from(orders).where(eq(orders.id, orderId)).limit(1);
     status = rows[0]?.status ?? "missing";
-    if (status === "paid" || status === "failed") break;
+    if (status === "paid" || status === "refunded") break;
     await sleep(1000);
   }
 

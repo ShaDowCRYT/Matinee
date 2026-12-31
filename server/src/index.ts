@@ -1,6 +1,7 @@
-﻿// Copied from rota: server/src/index.ts (9eb0544). Changes: Phase 1 wires auth and rate limiter; Phase 4 adds TMDB/holds; Phase 5a adds orders and payments wiring; Phase 5b adds expiry, refunds, tickets, and admin cancellation wiring; Phase 6 adds waiting room, overload guard, and route rate limits.
+// Copied from rota: server/src/index.ts (9eb0544). Changes: Phase 1 wires auth and rate limiter; Phase 4 adds TMDB/holds; Phase 5a adds orders and payments wiring; Phase 5b adds expiry, refunds, tickets, and admin cancellation wiring; Phase 6 adds waiting room, overload guard, and route rate limits.
 import { createApp } from "./app.js";
 import { env } from "./config/env.js";
+import { warnIfPublicApiUrlIncomplete } from "./config/publicApiUrlWarning.js";
 import { checkDatabase, closePool, getDatabase, getReadDatabase } from "./db/pool.js";
 import { getErrorMessage } from "./lib/errors.js";
 import { logger } from "./lib/logger.js";
@@ -57,6 +58,7 @@ import { createPaymentsRefundWorker } from "./modules/payments/refundWorker.js";
 import type { RequestHandler } from "express";
 
 initSentry({ dsn: env.SENTRY_DSN, environment: env.NODE_ENV });
+warnIfPublicApiUrlIncomplete(env.NODE_ENV, env.PUBLIC_API_URL, (msg) => logger.warn(msg));
 
 const redis = getRedis(env.REDIS_URL);
 configureReadYourWrites(createRedisReadYourWrites(redis));

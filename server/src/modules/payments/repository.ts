@@ -183,7 +183,7 @@ export function createPaymentRepository(db: Database): PaymentRepository {
             .where(
               and(
                 eq(orders.id, input.orderId),
-                inArray(orders.status, ["pending_payment", "expired"]),
+                inArray(orders.status, ["pending_payment", "expired", "failed"]),
               ),
             )
             .returning();
