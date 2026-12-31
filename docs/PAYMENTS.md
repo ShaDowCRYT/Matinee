@@ -1,4 +1,4 @@
-﻿# Payments (Phase 5b)
+# Payments (Phase 5b)
 
 ## What this covers
 - Checkout creates a pending order and returns a Flutterwave test-mode checkout link.
@@ -42,6 +42,7 @@ Idempotency: same key + same request replays stored response; same key + differe
 
 ## Late webhooks and refunds (PAY-8, PAY-10)
 - A verified webhook for an `expired` order is honoured only when every seat is still free.
+- A verified webhook for a `failed` order (for example after `POST /orders/:id/cancel`) never books seats; if amount, currency, and `tx_ref` match, it moves `failed -> refund_pending` with one `charge` ledger row and queues `refund-<orderId>`. On amount/currency/`tx_ref` mismatch it logs `PAYMENT_NEEDS_REVIEW` for manual review and leaves the order `failed`.
 - "Still free" means both no `bookings` row for any seat and no Redis hold owned by another user. A hold owned by the same user is acceptable.
 - If all seats are free, the worker inserts the bookings and charge row with `allowedStatus=expired` and marks the order `paid` (`late_honoured`). The database unique constraint is the final judge.
 - If any seat is booked, held by another user, or the unique constraint rejects the booking, the worker marks the order `refund_pending`, appends a positive charge ledger row (`idempotency_ref=<orderId>:charge`), and queues a BullMQ refund job with job ID `refund-<orderId>`.

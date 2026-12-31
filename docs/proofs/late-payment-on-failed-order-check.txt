@@ -1,0 +1,24 @@
+mode=start (with --cancel)
+user=995842d2...
+showtime=09e22e50...
+seats=F9(142766ff...),F10(2c70464a...)
+orderId=c341b9a3...
+totalCents=1296
+serviceFeeCents=96
+subtotalCents=1200
+cancelStatus=200
+
+mode=finish
+statusBefore=failed
+wrongHashStatus=401
+webhookStatus=200
+order=c341b9a3... status=refunded statusAfter=refunded polled=refunded
+bookings=(none)
+ledgerCount=2
+ledger type=charge amountCents=1296 providerRef=107012... idempotencyRef=c341b9a3...:charge
+ledger type=refund amountCents=-1296 providerRef=128341... idempotencyRef=c341b9a3...:refund
+ledgerSum=0
+holdsGone=true
+soldSeatCountForShowtime=0
+replayWebhookStatus=200
+ledgerCountAfterReplay=2
