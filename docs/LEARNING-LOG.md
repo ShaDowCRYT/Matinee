@@ -97,3 +97,11 @@ Implemented protection against stale API responses and rapid repeated taps, with
 ## 2026-12-30: Phase 8d, pay and tickets
 
 Phase 8d built the app-side checkout, payment confirmation, and ticket experience. Checkout creates the order with idempotency protection, opens Flutterwave's hosted checkout, and handles leaving, expiry, and failure states. Confirming polls the server until the verified status arrives; the app never decides payment succeeded. Ticket and My tickets screens render server-issued QR tokens, with upcoming/past filters, pagination, pull-to-refresh, and paid/refund/error states. Added tests for checkout logic, polling, pagination, and ticket rules; app now has 120 passing tests. No server code changed.
+
+## 2026-12-31: Phase 8d, append-only payment logs
+
+Built a comprehensive, append-only payment logging system that records every payment decision, status change, webhook event, and refund activity without storing sensitive information.
+
+Added strict metadata filtering, duplicate-event protection, transaction-aware logging, an admin payment timeline endpoint, and supporting documentation.
+
+Tested normal payments, late payments, refunds, failed orders, and cancelled showtimes using both a fake provider and a real Flutterwave test payment.

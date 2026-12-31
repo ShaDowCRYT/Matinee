@@ -1,0 +1,106 @@
+﻿Payment log proof (local Docker)
+Database: matinee-postgres on 127.0.0.1:5440; Redis: matinee-redis on 127.0.0.1:6390
+Flow provider: FakePaymentProvider (in-process) for the six flows below.
+Timeline printed by server/scripts/payment-log.ts (npm run payment-log -- --order <id>).
+
+=== flow: normal paid (order 70b28e93...) ===
+orderId=70b28e93... events=4
+createdAt                | event                  | from            | to              | amountCents | reasonCode       | actorType | metadata
+-------------------------+------------------------+-----------------+-----------------+-------------+------------------+-----------+----------------------
+2026-12-31T13:50:04.667Z | CHECKOUT_INITIATED     | -               | pending_payment | 1080        | checkout_created | user      | seatCount=1
+2026-12-31T13:50:04.696Z | WEBHOOK_RECEIVED       | -               | -               | -           | -                | provider  | -
+2026-12-31T13:50:04.720Z | VERIFICATION_ATTEMPTED | -               | -               | -           | -                | system    | attempt=1,seatCount=1
+2026-12-31T13:50:04.749Z | PAYMENT_CONFIRMED      | pending_payment | paid            | 1080        | webhook_verified | provider  | seatCount=1
+
+=== flow: expired then late honoured (order ab362d37...) ===
+orderId=ab362d37... events=5
+createdAt                | event                  | from            | to              | amountCents | reasonCode            | actorType | metadata
+-------------------------+------------------------+-----------------+-----------------+-------------+-----------------------+-----------+------------------------------
+2026-12-31T13:50:05.153Z | CHECKOUT_INITIATED     | -               | pending_payment | 1080        | checkout_created      | user      | seatCount=1
+2026-12-31T13:50:05.193Z | ORDER_EXPIRED          | pending_payment | expired         | 1080        | hold_expired          | system    | jobId=expire-o...,seatCount=1
+2026-12-31T13:50:05.204Z | WEBHOOK_RECEIVED       | -               | -               | -           | -                     | provider  | -
+2026-12-31T13:50:05.229Z | VERIFICATION_ATTEMPTED | -               | -               | -           | -                     | system    | attempt=1,seatCount=1
+2026-12-31T13:50:05.258Z | LATE_PAYMENT_HONOURED  | expired         | paid            | 1080        | late_webhook_honoured | provider  | seatCount=1
+
+=== flow: expired then late refunded (order 711db8e8...) ===
+orderId=711db8e8... events=7
+createdAt                | event                      | from            | to              | amountCents | reasonCode              | actorType | metadata
+-------------------------+----------------------------+-----------------+-----------------+-------------+-------------------------+-----------+-------------------------------------------------
+2026-12-31T13:50:05.333Z | CHECKOUT_INITIATED         | -               | pending_payment | 1080        | checkout_created        | user      | seatCount=1
+2026-12-31T13:50:05.363Z | ORDER_EXPIRED              | pending_payment | expired         | 1080        | hold_expired            | system    | jobId=expire-o...,seatCount=1
+2026-12-31T13:50:05.375Z | WEBHOOK_RECEIVED           | -               | -               | -           | -                       | provider  | -
+2026-12-31T13:50:05.395Z | VERIFICATION_ATTEMPTED     | -               | -               | -           | -                       | system    | attempt=1,seatCount=1
+2026-12-31T13:50:05.418Z | LATE_PAYMENT_REFUND_QUEUED | expired         | refund_pending  | 1080        | late_webhook_seat_taken | provider  | seatCount=1
+2026-12-31T13:50:05.437Z | REFUND_REQUESTED           | refund_pending  | refund_pending  | 1080        | late_webhook_seat_taken | system    | jobId=refund-7...,attempt=1,refundId=refund-7...
+2026-12-31T13:50:05.461Z | REFUND_ACCEPTED            | refund_pending  | refunded        | 1080        | late_webhook_seat_taken | system    | refundId=proof-re...
+
+=== flow: failed order then payment then refund (order 10e169b3...) ===
+orderId=10e169b3... events=7
+createdAt                | event                                 | from            | to              | amountCents | reasonCode                   | actorType | metadata
+-------------------------+---------------------------------------+-----------------+-----------------+-------------+------------------------------+-----------+-------------------------------------------------
+2026-12-31T13:50:05.515Z | CHECKOUT_INITIATED                    | -               | pending_payment | 1080        | checkout_created             | user      | seatCount=1
+2026-12-31T13:50:05.595Z | ORDER_CANCELLED_BY_USER               | pending_payment | failed          | 1080        | customer_cancelled           | user      | seatCount=1
+2026-12-31T13:50:05.617Z | WEBHOOK_RECEIVED                      | -               | -               | -           | -                            | provider  | -
+2026-12-31T13:50:05.648Z | VERIFICATION_ATTEMPTED                | -               | -               | -           | -                            | system    | attempt=1,seatCount=1
+2026-12-31T13:50:05.672Z | PAYMENT_ON_FAILED_ORDER_REFUND_QUEUED | failed          | refund_pending  | 1080        | late_payment_on_failed_order | provider  | seatCount=1
+2026-12-31T13:50:05.702Z | REFUND_REQUESTED                      | refund_pending  | refund_pending  | 1080        | late_webhook_seat_taken      | system    | jobId=refund-1...,attempt=1,refundId=refund-1...
+2026-12-31T13:50:05.721Z | REFUND_ACCEPTED                       | refund_pending  | refunded        | 1080        | late_webhook_seat_taken      | system    | refundId=proof-re...
+
+=== flow: showtime cancelled then refund accepted (order a6cb321c...) ===
+orderId=a6cb321c... events=7
+createdAt                | event                            | from            | to              | amountCents | reasonCode         | actorType | metadata
+-------------------------+----------------------------------+-----------------+-----------------+-------------+--------------------+-----------+-------------------------------------------------
+2026-12-31T13:50:05.787Z | CHECKOUT_INITIATED               | -               | pending_payment | 1080        | checkout_created   | user      | seatCount=1
+2026-12-31T13:50:05.804Z | WEBHOOK_RECEIVED                 | -               | -               | -           | -                  | provider  | -
+2026-12-31T13:50:05.823Z | VERIFICATION_ATTEMPTED           | -               | -               | -           | -                  | system    | attempt=1,seatCount=1
+2026-12-31T13:50:05.842Z | PAYMENT_CONFIRMED                | pending_payment | paid            | 1080        | webhook_verified   | provider  | seatCount=1
+2026-12-31T13:50:05.888Z | SHOWTIME_CANCELLED_REFUND_QUEUED | paid            | refund_pending  | 1080        | showtime_cancelled | admin     | -
+2026-12-31T13:50:05.912Z | REFUND_REQUESTED                 | refund_pending  | refund_pending  | 1080        | showtime_cancelled | system    | jobId=refund-a...,attempt=1,refundId=refund-a...
+2026-12-31T13:50:05.927Z | REFUND_ACCEPTED                  | refund_pending  | refunded        | 1080        | showtime_cancelled | system    | refundId=proof-re...
+
+=== flow: refund rejected then stuck (order 5bf2ac1c...) ===
+orderId=5bf2ac1c... events=8
+createdAt                | event                                 | from            | to              | amountCents | reasonCode                   | actorType | metadata
+-------------------------+---------------------------------------+-----------------+-----------------+-------------+------------------------------+-----------+------------------------------------------------------------------------------------------------------
+2026-12-31T13:50:05.979Z | CHECKOUT_INITIATED                    | -               | pending_payment | 1080        | checkout_created             | user      | seatCount=1
+2026-12-31T13:50:06.014Z | ORDER_CANCELLED_BY_USER               | pending_payment | failed          | 1080        | customer_cancelled           | user      | seatCount=1
+2026-12-31T13:50:06.028Z | WEBHOOK_RECEIVED                      | -               | -               | -           | -                            | provider  | -
+2026-12-31T13:50:06.048Z | VERIFICATION_ATTEMPTED                | -               | -               | -           | -                            | system    | attempt=1,seatCount=1
+2026-12-31T13:50:06.064Z | PAYMENT_ON_FAILED_ORDER_REFUND_QUEUED | failed          | refund_pending  | 1080        | late_payment_on_failed_order | provider  | seatCount=1
+2026-12-31T13:50:06.081Z | REFUND_REQUESTED                      | refund_pending  | refund_pending  | 1080        | late_webhook_seat_taken      | system    | jobId=refund-5...,attempt=8,refundId=refund-5...
+2026-12-31T13:50:06.086Z | REFUND_REJECTED                       | refund_pending  | refund_pending  | 1080        | late_webhook_seat_taken      | system    | jobId=refund-5...,attempt=8,refundId=refund-5...,providerStatus=error,providerMessageCode=REFUND_R...
+2026-12-31T13:50:06.093Z | REFUND_STUCK                          | refund_pending  | refund_pending  | 1080        | refund_stuck                 | system    | jobId=refund-5...,attempt=8,refundId=refund-5...
+
+=== append-only trigger proof ===
+update_code: P0001
+update_constraint: null
+update_table: null
+update_column: null
+delete_code: P0001
+delete_constraint: null
+delete_table: null
+delete_column: null
+Both failed (trigger raised exception; payment_logs is append-only).
+
+=== real Flutterwave TEST flow: checkout:check start, pay in hosted checkout, finish ===
+order=4b6a82e8... transaction=10701508...
+statusBefore=pending_payment
+wrongHashStatus=401
+webhookStatus=200
+orderStatus=paid
+bookings=F12,F11
+ledgerCount=1 (charge amountCents=1944 providerRef=107015...)
+holdsGone=true
+replayWebhookStatus=200
+ledgerCountAfterReplay=1
+orderId=4b6a82e8... events=5
+createdAt                | event                  | from            | to              | amountCents | reasonCode       | actorType | metadata
+-------------------------+------------------------+-----------------+-----------------+-------------+------------------+-----------+----------------------
+2026-12-31T13:48:26.628Z | CHECKOUT_INITIATED     | -               | pending_payment | 1944        | checkout_created | user      | seatCount=2
+2026-12-31T13:49:31.058Z | WEBHOOK_RECEIVED       | -               | -               | -           | -                | provider  | -
+2026-12-31T13:49:31.093Z | VERIFICATION_ATTEMPTED | -               | -               | -           | -                | system    | attempt=1,seatCount=2
+2026-12-31T13:49:31.944Z | PAYMENT_CONFIRMED      | pending_payment | paid            | 1944        | webhook_verified | provider  | seatCount=2
+2026-12-31T13:49:32.364Z | WEBHOOK_DUPLICATE      | -               | -               | -           | -                | provider  | httpStatus=200
+
+The real flow created an order with checkout:check start, paid in the Flutterwave TEST hosted checkout, sent the real webhook with checkout:check finish (wrong hash 401, valid hash 200), then replayed it (duplicate). No secret key, token, full payload, or card data is printed. Ids are shortened.
+
