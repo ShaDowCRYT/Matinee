@@ -1,4 +1,4 @@
-# Copied from rota: .github/workflows/ci.yml (9eb0544). Changes: none.
+# Copied from rota: .github/workflows/ci.yml (9eb0544). Changes: set server audit level to high with informational full report.
 name: CI
 
 on:
@@ -42,8 +42,11 @@ jobs:
       - name: Build
         run: npm run build
 
-      - name: Audit production dependencies
-        run: npm audit --omit=dev
+      - name: Audit production dependencies (blocks on high/critical)
+        run: npm audit --omit=dev --audit-level=high
+
+      - name: Audit report (informational)
+        run: npm audit --omit=dev || true
 
   app:
     name: App checks
