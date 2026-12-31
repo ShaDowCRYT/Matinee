@@ -63,6 +63,7 @@ export interface CreateOrderInput {
   totalCents: number;
   currency: string;
   holdExpiresAt: Date;
+  requestId?: string;
 }
 
 export interface CheckoutResponse {

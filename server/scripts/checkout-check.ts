@@ -18,6 +18,8 @@ import { createHoldStore } from "../src/modules/holds/store.js";
 import { createIdempotencyRepository } from "../src/modules/orders/idempotencyRepository.js";
 import { createOrdersRepository } from "../src/modules/orders/repository.js";
 import { createOrdersService } from "../src/modules/orders/service.js";
+import { createPaymentLogRepository } from "../src/modules/paymentLogs/repository.js";
+import { createPaymentLogService } from "../src/modules/paymentLogs/service.js";
 import { createFlutterwaveProvider } from "../src/providers/payments/flutterwave.js";
 import { logDatabaseError } from "./safeDatabaseError.js";
 import { proofPassword } from "./proofPassword.js";
@@ -79,6 +81,9 @@ async function main(): Promise<void> {
   }
 
   const db = getDatabase();
+  const paymentLogs = createPaymentLogService({
+    repository: createPaymentLogRepository(db),
+  });
   const redis = getRedis(redisUrl);
   const holdStore = createHoldStore({
     redis: {
@@ -149,7 +154,7 @@ async function main(): Promise<void> {
     });
     const ordersService = createOrdersService({
       db,
-      repository: createOrdersRepository(db),
+      repository: createOrdersRepository(db, paymentLogs),
       idempotencyRepository: createIdempotencyRepository(),
       holdStore,
       provider,
@@ -158,6 +163,7 @@ async function main(): Promise<void> {
       currency: "USD",
       serviceFeePercent: Number(process.env.SERVICE_FEE_PERCENT ?? 8),
       serviceFeeMinCents: Number(process.env.SERVICE_FEE_MIN_CENTS ?? 50),
+      paymentLogs,
     });
 
     const idempotencyKey = `proof-checkout-${randomUUID()}`;

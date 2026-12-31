@@ -196,7 +196,7 @@ Phase 4 checklist: HOLD-1 to HOLD-6 are built in Phase 4, together with SHOW-4 a
 | OBS-1 | Log every request with request ID, user ID, route, response time, and result (copied from Rota). | Log sample. |
 | OBS-2 | Log every job attempt, every hold attempt outcome (won, lost, limit, not admitted), and every payment state change. | Log sample. |
 | OBS-3 | Sentry on server and app. | Test event visible in Sentry. |
-| OBS-4 | You can answer "what happened to this user's booking at 3:14pm?" from logs and the database. | Walkthrough in `docs/TRAFFIC.md`. |
+| OBS-4 | You can answer "what happened to this user's booking at 3:14pm?" from logs, the append-only `payment_logs` timeline, and the database. | Walkthrough in `docs/TRAFFIC.md`, `GET /admin/orders/:id/payment-log`, and timelines in `docs/proofs/payment-log-check.txt`. |
 | OBS-5 | Short write-up of what the logs showed during the load test. | Section in `load-tests/REPORT.md`. |
 
 # 4. Booking and Payment Detail
@@ -345,7 +345,7 @@ No sharding simulation, so all tables live in one database.
 | Holds | POST /showtimes/:id/holds (seatId), DELETE /showtimes/:id/holds/:seatId |
 | Orders | POST /orders/checkout, GET /orders/:id (paid orders include `ticketToken`), POST /orders/:id/cancel, GET /me/tickets?when=upcoming\|past&cursor= |
 | Webhooks | POST /webhooks/flutterwave |
-| Admin | POST /admin/showtimes/:id/cancel, POST /admin/tickets/verify (`{token}`) |
+| Admin | POST /admin/showtimes/:id/cancel, POST /admin/tickets/verify (`{token}`), GET /admin/orders/:id/payment-log |
 | Health | GET /health |
 
 Every endpoint validates input with Zod and returns consistent error codes: 400, 401, 403, 404, 409, 429, 503. Error bodies carry a stable `code` (for example `SEAT_TAKEN`, `HOLD_LIMIT`, `NOT_ADMITTED`, `HOLD_EXPIRED`) that the app maps to friendly messages.

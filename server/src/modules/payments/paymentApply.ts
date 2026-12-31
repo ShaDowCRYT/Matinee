@@ -10,12 +10,50 @@ export interface ApplyVerifiedPaymentInput {
   orderId: string;
   txRef: string;
   providerTxId: string;
+  attempt?: number;
 }
 
 type ApplyVerifiedPaymentDeps = Pick<
   PaymentsWorkerDeps,
-  "provider" | "repository" | "holdStore" | "queue"
+  "provider" | "repository" | "holdStore" | "queue" | "paymentLogs"
 >;
+
+function errorHttpStatus(error: unknown): number | undefined {
+  if (typeof error === "object" && error !== null && "status" in error) {
+    const status = (error as { status?: unknown }).status;
+    return typeof status === "number" ? status : undefined;
+  }
+  return undefined;
+}
+
+function errorCode(error: unknown): string | undefined {
+  if (typeof error === "object" && error !== null && "code" in error) {
+    const code = (error as { code?: unknown }).code;
+    if (typeof code === "string" && /^[A-Z0-9_]{1,40}$/.test(code)) {
+      return code;
+    }
+  }
+  return undefined;
+}
+
+function mismatchReason(
+  verified: {
+    txRef: string;
+    amountCents: number;
+    currency: string;
+  },
+  order: {
+    id: string;
+    totalCents: number;
+    currency: string;
+  },
+  inputTxRef: string,
+): string {
+  if (verified.amountCents !== order.totalCents) return "amount_mismatch";
+  if (verified.currency.toUpperCase() !== order.currency.toUpperCase()) return "currency_mismatch";
+  if (verified.txRef !== inputTxRef || verified.txRef !== order.id) return "tx_ref_mismatch";
+  return "order_mismatch";
+}
 
 async function seatsAreFree(
   deps: ApplyVerifiedPaymentDeps,
@@ -73,6 +111,14 @@ async function refundVerifiedPayment(
   const outcome = await deps.repository.markOrderRefundPending({
     orderId,
     providerTxId: input.providerTxId,
+    fromStatus: from,
+    requestId: input.eventId,
+    reasonCode:
+      from === "failed"
+        ? "late_payment_on_failed_order"
+        : from === "expired"
+          ? "late_webhook_seat_taken"
+          : "booking_conflict_refund",
   });
   const order = outcome.order;
   if (order === undefined || order.status !== "refund_pending") {
@@ -153,10 +199,43 @@ export async function applyVerifiedPayment(
     return { status: "ignored", order, seatIds };
   }
 
+  await deps.paymentLogs?.writeBestEffort({
+    orderId: order.id,
+    txRef: input.txRef,
+    providerTxId: input.providerTxId,
+    event: "VERIFICATION_ATTEMPTED",
+    actorType: "system",
+    requestId: input.eventId,
+    metadata: {
+      ...(input.attempt === undefined ? {} : { attempt: input.attempt }),
+      seatCount: seatIds.length,
+    },
+  });
+
   let verified;
   try {
     verified = await deps.provider.verifyTransaction(input.providerTxId);
   } catch (error) {
+    const httpStatus = errorHttpStatus(error);
+    const providerMessageCode = errorCode(error);
+    await deps.paymentLogs?.writeBestEffort({
+      orderId: order.id,
+      txRef: input.txRef,
+      providerTxId: input.providerTxId,
+      event: "VERIFICATION_FAILED",
+      fromStatus: order.status,
+      toStatus: order.status,
+      amountCents: order.totalCents,
+      currency: order.currency,
+      reasonCode: httpStatus === 404 ? "provider_not_found" : "provider_error",
+      actorType: "system",
+      requestId: input.eventId,
+      metadata: {
+        ...(input.attempt === undefined ? {} : { attempt: input.attempt }),
+        ...(httpStatus === undefined ? {} : { httpStatus }),
+        ...(providerMessageCode === undefined ? {} : { providerMessageCode }),
+      },
+    });
     if (
       order.status === "failed" &&
       typeof error === "object" &&
@@ -186,6 +265,27 @@ export async function applyVerifiedPayment(
       return { status: "ignored", order, seatIds };
     }
     if (!matchesOrder) {
+      await deps.paymentLogs?.writeBestEffort({
+        orderId: order.id,
+        txRef: input.txRef,
+        providerTxId: input.providerTxId,
+        event: "PAYMENT_NEEDS_REVIEW",
+        fromStatus: "failed",
+        toStatus: "failed",
+        amountCents: order.totalCents,
+        currency: order.currency,
+        reasonCode: mismatchReason(verified, order, input.txRef),
+        actorType: "provider",
+        requestId: input.eventId,
+        dedupeKey: `payment-needs-review:${order.id}`,
+        metadata: {
+          expectedAmountCents: order.totalCents,
+          receivedAmountCents: verified.amountCents,
+          expectedCurrency: order.currency,
+          receivedCurrency: verified.currency,
+          providerStatus: verified.status,
+        },
+      });
       logger.error("PAYMENT_NEEDS_REVIEW", {
         orderId: order.id,
         expectedAmountCents: order.totalCents,
@@ -210,6 +310,28 @@ export async function applyVerifiedPayment(
           reason: "payment_verification_mismatch",
           requestId: input.eventId,
         });
+        await deps.paymentLogs?.writeBestEffort({
+          orderId: failed.id,
+          txRef: input.txRef,
+          providerTxId: input.providerTxId,
+          event: "VERIFICATION_FAILED",
+          fromStatus: "pending_payment",
+          toStatus: "failed",
+          amountCents: failed.totalCents,
+          currency: failed.currency,
+          reasonCode: mismatchReason(verified, order, input.txRef),
+          actorType: "provider",
+          requestId: input.eventId,
+          dedupeKey: `verification-failed:${failed.id}:${input.providerTxId}`,
+          metadata: {
+            expectedAmountCents: order.totalCents,
+            receivedAmountCents: verified.amountCents,
+            expectedCurrency: order.currency,
+            receivedCurrency: verified.currency,
+            providerStatus: verified.status,
+            ...(input.attempt === undefined ? {} : { attempt: input.attempt }),
+          },
+        });
       }
     }
     return { status: "mismatch", order: failed, seatIds };
@@ -226,6 +348,7 @@ export async function applyVerifiedPayment(
     orderId: input.orderId,
     providerTxId: input.providerTxId,
     allowedStatus: order.status,
+    requestId: input.eventId,
   });
   if (outcome.status === "applied" && outcome.order !== undefined) {
     logOrderStateChange({

@@ -31,6 +31,8 @@ import { createOrdersRouter } from "../src/modules/orders/routes.js";
 import { createOrdersService } from "../src/modules/orders/service.js";
 import { createPaymentRepository } from "../src/modules/payments/repository.js";
 import { createPaymentsRefundWorker } from "../src/modules/payments/refundWorker.js";
+import { createPaymentLogRepository } from "../src/modules/paymentLogs/repository.js";
+import { createPaymentLogService } from "../src/modules/paymentLogs/service.js";
 import { createTicketsRepository } from "../src/modules/tickets/repository.js";
 import { createTicketsRouter } from "../src/modules/tickets/routes.js";
 import { createTicketsService } from "../src/modules/tickets/service.js";
@@ -136,6 +138,9 @@ async function main(): Promise<void> {
   }
 
   const db = getDatabase();
+  const paymentLogs = createPaymentLogService({
+    repository: createPaymentLogRepository(db),
+  });
   const redis = getRedis(env.REDIS_URL);
   const redisAdapter = createRedisAdapter(redis);
   const orderRows = await db
@@ -209,14 +214,15 @@ async function main(): Promise<void> {
   const refundQueue = createRefundQueueAdapter(refundQueueRuntime);
 
   const adminService = createAdminService({
-    repository: createAdminRepository(db),
+    repository: createAdminRepository(db, paymentLogs),
     queue: refundQueue,
     holdStore,
     cacheStore: redis,
+    paymentLogs,
   });
   const ordersService = createOrdersService({
     db,
-    repository: createOrdersRepository(db),
+    repository: createOrdersRepository(db, paymentLogs),
     idempotencyRepository: createIdempotencyRepository(),
     holdStore,
     ticketSigner,
@@ -224,6 +230,7 @@ async function main(): Promise<void> {
     currency: "USD",
     serviceFeePercent: env.SERVICE_FEE_PERCENT,
     serviceFeeMinCents: env.SERVICE_FEE_MIN_CENTS,
+    paymentLogs,
   });
   const ticketsService = createTicketsService({
     repository: createTicketsRepository(db),
@@ -302,10 +309,14 @@ async function main(): Promise<void> {
       .limit(1);
     const pendingStatus = pendingRows[0]?.status;
 
-    const paymentRepository = createPaymentRepository(db);
+    const paymentRepository = createPaymentRepository(db, paymentLogs);
     refundWorkerRuntime = createRefundWorker(
       { redisUrl: env.REDIS_URL, prefix: queuePrefix },
-      createPaymentsRefundWorker({ provider: recordingProvider, repository: paymentRepository }),
+      createPaymentsRefundWorker({
+        provider: recordingProvider,
+        repository: paymentRepository,
+        paymentLogs,
+      }),
     );
     await refundWorkerRuntime.worker.waitUntilReady();
 

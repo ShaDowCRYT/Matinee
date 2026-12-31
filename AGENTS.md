@@ -78,6 +78,7 @@ Breaking ANY rule below means the task FAILED, even if the code runs and the tes
 10. Checkout requires an `Idempotency-Key`. A repeated key returns the stored result. (PAY-3)
 11. The ledger is append-only, protected by a database trigger. Never UPDATE or DELETE a ledger row. Fix mistakes with new rows. (PAY-11)
 12. A late webhook follows PRD section 4.6 exactly. The user never loses money; the database decides who owns a seat. (PAY-8)
+12a. Every payment state change writes a `payment_log` row (in the same transaction when one exists). Never put secrets, tokens, payloads or personal data in it.
 13. Amount conversion for Flutterwave happens only inside the payment adapter.
 
 **TMDB**

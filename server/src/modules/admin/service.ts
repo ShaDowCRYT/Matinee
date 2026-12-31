@@ -6,6 +6,7 @@ import { deleteCacheKey, type CacheStore } from "../../lib/cache.js";
 import { getErrorMessage, HttpError } from "../../lib/errors.js";
 import { logger } from "../../lib/logger.js";
 import type { HoldStore } from "../holds/store.js";
+import type { PaymentLogService, PaymentLogTimelineEntry } from "../paymentLogs/types.js";
 import { logOrderStateChange } from "../orders/state.js";
 import type { AdminRepository, CancellationResponse } from "./types.js";
 
@@ -16,6 +17,7 @@ export interface AdminServiceOptions {
   queue?: RefundQueue;
   holdStore: Pick<HoldStore, "release"> & { deleteShowtimeHolds?: (showtimeId: string) => Promise<number> };
   cacheStore?: CacheStore;
+  paymentLogs?: PaymentLogService;
 }
 
 function showtimeDateKeys(startsAt: Date): string[] {
@@ -49,7 +51,10 @@ export function createAdminService(options: AdminServiceOptions) {
         throw new HttpError(503, "Refunds not available", "PAYMENT_PROVIDER_UNAVAILABLE");
       }
 
-      const result = await options.repository.cancelShowtime(input.showtimeId);
+      const result = await options.repository.cancelShowtime(input.showtimeId, {
+        adminUserId: input.adminUserId,
+        requestId: input.requestId,
+      });
       if (result === undefined) {
         throw new HttpError(404, "Showtime not found", "SHOWTIME_NOT_FOUND");
       }
@@ -159,6 +164,23 @@ export function createAdminService(options: AdminServiceOptions) {
         status: "cancelled",
         refundCount: result.refundableOrders.length,
       };
+    },
+
+    async getOrderPaymentLog(orderId: string): Promise<{
+      orderId: string;
+      events: PaymentLogTimelineEntry[];
+    }> {
+      if (options.repository.orderExists !== undefined) {
+        const exists = await options.repository.orderExists(orderId);
+        if (!exists) {
+          throw new HttpError(404, "Order not found", "ORDER_NOT_FOUND");
+        }
+      }
+      if (options.paymentLogs === undefined) {
+        throw new HttpError(503, "Payment log unavailable", "PAYMENT_LOG_UNAVAILABLE");
+      }
+      const events = await options.paymentLogs.getTimeline(orderId);
+      return { orderId, events };
     },
   };
 }

@@ -3,6 +3,7 @@
 import { getErrorMessage } from "../../lib/errors.js";
 import { logger } from "../../lib/logger.js";
 import type { HoldStore } from "../holds/store.js";
+import type { PaymentLogService } from "../paymentLogs/types.js";
 import type { OrderExpiryJobData } from "../../jobs/ordersQueue.js";
 import { logOrderStateChange } from "./state.js";
 import type { ExpirableOrder, OrdersRepository } from "./types.js";
@@ -12,6 +13,7 @@ const SWEEP_LIMIT = 100;
 export interface OrdersExpiryWorkerDeps {
   repository: OrdersRepository;
   holdStore: HoldStore;
+  paymentLogs?: PaymentLogService;
   now?: () => Date;
 }
 
@@ -47,7 +49,11 @@ export function createOrdersExpiryWorker(
     }
   }
 
-  async function expireOne(order: ExpirableOrder, reason: string): Promise<boolean> {
+  async function expireOne(
+    order: ExpirableOrder,
+    reason: string,
+    jobId: string | undefined,
+  ): Promise<boolean> {
     const expired = await deps.repository.markOrderExpired(order.id, now());
     if (expired === undefined) {
       return false;
@@ -59,6 +65,23 @@ export function createOrdersExpiryWorker(
       to: "expired",
       reason,
     });
+    await deps.paymentLogs?.writeBestEffort({
+      orderId: expired.id,
+      txRef: expired.id,
+      event: "ORDER_EXPIRED",
+      fromStatus: "pending_payment",
+      toStatus: "expired",
+      amountCents: expired.totalCents,
+      currency: expired.currency,
+      reasonCode: reason,
+      actorType: "system",
+      requestId: jobId ?? null,
+      dedupeKey: `order-expired:${expired.id}`,
+      metadata: {
+        ...(jobId === undefined ? {} : { jobId }),
+        seatCount: expired.seatIds.length,
+      },
+    });
     await releaseOrderHolds(order);
     return true;
   }
@@ -67,7 +90,7 @@ export function createOrdersExpiryWorker(
     if (job.data.kind === "expiry-sweep") {
       const candidates = await deps.repository.listExpiredPendingOrders(now(), SWEEP_LIMIT);
       for (const order of candidates) {
-        await expireOne(order, "hold_expired_sweep");
+        await expireOne(order, "hold_expired_sweep", job.id);
       }
       return;
     }
@@ -92,6 +115,7 @@ export function createOrdersExpiryWorker(
         seatIds: order.seatIds,
       },
       "hold_expired",
+      job.id,
     );
   };
 }

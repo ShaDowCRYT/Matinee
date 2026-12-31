@@ -1,6 +1,8 @@
 ﻿import { describe, expect, it, vi } from "vitest";
 
+import { logger } from "../../lib/logger.js";
 import type { HoldStore } from "../holds/store.js";
+import { createTestPaymentLogs } from "../../test/paymentLogs.js";
 import { createOrdersExpiryWorker } from "./expiryWorker.js";
 import type { ExpirableOrder, OrderRecord, OrdersRepository } from "./types.js";
 
@@ -113,6 +115,66 @@ describe("orders expiry worker", () => {
 
     expect(current.status).toBe("expired");
     expect(calls).toHaveLength(2); // released once (2 seats) on first run only
+  });
+
+  it("writes exactly one ORDER_EXPIRED row for the state change", async () => {
+    const current = order();
+    const repo = makeRepo(current);
+    const { store } = makeHoldStore();
+    const logs = createTestPaymentLogs({ now: () => NOW });
+    const worker = createOrdersExpiryWorker({
+      repository: repo,
+      holdStore: store,
+      paymentLogs: logs.service,
+      now: () => NOW,
+    });
+
+    await worker(job({ kind: "expire-order", orderId: "o1" }));
+
+    expect(logs.repository.rows).toHaveLength(1);
+    expect(logs.repository.rows[0]).toMatchObject({
+      orderId: "o1",
+      txRef: "o1",
+      event: "ORDER_EXPIRED",
+      fromStatus: "pending_payment",
+      toStatus: "expired",
+      amountCents: 1080,
+      currency: "USD",
+      reasonCode: "hold_expired",
+      actorType: "system",
+      requestId: "job-1",
+      dedupeKey: "order-expired:o1",
+      metadata: { jobId: "job-1", seatCount: 2 },
+    });
+
+    await worker(job({ kind: "expire-order", orderId: "o1" }));
+    expect(logs.repository.rows).toHaveLength(1);
+  });
+
+  it("keeps expiring the order when the best-effort log write fails", async () => {
+    const errorSpy = vi.spyOn(logger, "error").mockImplementation(() => undefined);
+    const current = order();
+    const repo = makeRepo(current);
+    const { store, calls } = makeHoldStore();
+    const logs = createTestPaymentLogs({ now: () => NOW });
+    logs.repository.failError = new Error("log store down");
+    const worker = createOrdersExpiryWorker({
+      repository: repo,
+      holdStore: store,
+      paymentLogs: logs.service,
+      now: () => NOW,
+    });
+
+    await worker(job({ kind: "expire-order", orderId: "o1" }));
+
+    expect(current.status).toBe("expired");
+    expect(calls).toHaveLength(2);
+    expect(errorSpy).toHaveBeenCalledWith("payment log write failed", {
+      event: "ORDER_EXPIRED",
+      orderId: "o1",
+      error: "log store down",
+    });
+    errorSpy.mockRestore();
   });
 
   it("does not expire an order whose hold has not expired yet", async () => {

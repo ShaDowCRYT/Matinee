@@ -79,5 +79,25 @@ Idempotency: same key + same request replays stored response; same key + differe
 - Repeating the cancel does not change statuses or write ledger rows, but re-queues jobs for orders still `refund_pending`. Fixed job IDs and the ledger unique constraint stop duplicates.
 - A queue failure returns 503 `REFUND_QUEUE_UNAVAILABLE` so an admin can retry. With no payment provider configured, cancellation returns 503 before changing the database.
 
+## Payment logs (append-only timeline)
+- `payment_logs` records every payment state change and decision (not money; `ledger_entries` records money). See decision 0039.
+- Append-only: DB trigger blocks UPDATE and DELETE. Rows are never deleted.
+- Events: `CHECKOUT_INITIATED`, `CHECKOUT_PROVIDER_ERROR`, `ORDER_CANCELLED_BY_USER`, `ORDER_EXPIRED`, `WEBHOOK_RECEIVED`, `WEBHOOK_SIGNATURE_REJECTED`, `WEBHOOK_DUPLICATE`, `VERIFICATION_ATTEMPTED`, `VERIFICATION_FAILED`, `PAYMENT_CONFIRMED`, `LATE_PAYMENT_HONOURED`, `LATE_PAYMENT_REFUND_QUEUED`, `PAYMENT_ON_FAILED_ORDER_REFUND_QUEUED`, `PAYMENT_NEEDS_REVIEW`, `SHOWTIME_CANCELLED_REFUND_QUEUED`, `REFUND_REQUESTED`, `REFUND_ACCEPTED`, `REFUND_REJECTED`, `REFUND_STUCK`.
+- Where a state change already runs in a database transaction, the log row is written in the same transaction; otherwise the write is best effort and never fails or delays the payment.
+- `metadata` is an allow-list: `attempt`, `httpStatus`, `providerStatus`, `providerMessageCode`, `expectedAmountCents`, `receivedAmountCents`, `expectedCurrency`, `receivedCurrency`, `seatCount`, `jobId`, `refundId`. Other keys are dropped and counted in a warning; strings are capped at 200 characters.
+- Secrets, tokens, secret hash, full provider payloads, card data, emails, names, and passwords are never stored. Provider messages are stored as short codes only.
+- A unique partial index on `dedupe_key` (where not null) blocks repeated facts from retried jobs; repeatable events use no key.
+- Rejected signatures are logged at most once per minute per IP through the Redis limiter; the raw IP is never stored (the limiter key uses a short hash).
+- Admin timeline: `GET /admin/orders/:id/payment-log` requires auth and admin (customers get 403); returns events oldest first with ISO timestamps and allow-listed metadata only.
+- Local script: `npm run payment-log -- --order <orderId>` in `server/` prints the timeline table with shortened ids.
+
+Timelines produced by the local Docker proof (`docs/proofs/payment-log-check.txt`):
+- Normal paid: `CHECKOUT_INITIATED -> WEBHOOK_RECEIVED -> VERIFICATION_ATTEMPTED -> PAYMENT_CONFIRMED`.
+- Expired then late honoured: `CHECKOUT_INITIATED -> ORDER_EXPIRED -> WEBHOOK_RECEIVED -> VERIFICATION_ATTEMPTED -> LATE_PAYMENT_HONOURED`.
+- Expired then late refunded: `CHECKOUT_INITIATED -> ORDER_EXPIRED -> WEBHOOK_RECEIVED -> VERIFICATION_ATTEMPTED -> LATE_PAYMENT_REFUND_QUEUED -> REFUND_REQUESTED -> REFUND_ACCEPTED`.
+- Failed order then payment then refund: `CHECKOUT_INITIATED -> ORDER_CANCELLED_BY_USER -> WEBHOOK_RECEIVED -> VERIFICATION_ATTEMPTED -> PAYMENT_ON_FAILED_ORDER_REFUND_QUEUED -> REFUND_REQUESTED -> REFUND_ACCEPTED`.
+- Showtime cancelled then refund accepted: `CHECKOUT_INITIATED -> WEBHOOK_RECEIVED -> VERIFICATION_ATTEMPTED -> PAYMENT_CONFIRMED -> SHOWTIME_CANCELLED_REFUND_QUEUED -> REFUND_REQUESTED -> REFUND_ACCEPTED`.
+- Refund rejected then stuck: `CHECKOUT_INITIATED -> ORDER_CANCELLED_BY_USER -> WEBHOOK_RECEIVED -> VERIFICATION_ATTEMPTED -> PAYMENT_ON_FAILED_ORDER_REFUND_QUEUED -> REFUND_REQUESTED -> REFUND_REJECTED -> REFUND_STUCK`.
+
 ## Still to build
 - Checkout rate limits (PAY-12, Phase 6).

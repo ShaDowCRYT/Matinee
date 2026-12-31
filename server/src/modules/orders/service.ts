@@ -6,6 +6,7 @@ import { logger } from "../../lib/logger.js";
 import { addDaysToDate } from "../catalogue/dates.js";
 import type { TicketSigner } from "../../lib/tickets.js";
 import type { HoldStore } from "../holds/store.js";
+import type { PaymentLogService } from "../paymentLogs/types.js";
 import type { PaymentProvider } from "../../providers/payments/types.js";
 import { beginIdempotentRequest, type IdempotencyRepository } from "./idempotency.js";
 import { calculateOrderPricing, type PricingSettings } from "./pricing.js";
@@ -29,6 +30,7 @@ export interface OrdersServiceOptions extends PricingSettings {
   publicApiUrl?: string;
   holdTtlSeconds: number;
   currency: string;
+  paymentLogs?: PaymentLogService;
   now?: () => Date;
 }
 
@@ -150,10 +152,10 @@ export function createOrdersService(options: OrdersServiceOptions) {
     userId: string;
     reason: string;
     requestId?: string;
-  }): Promise<void> {
+  }): Promise<OrderRecord | undefined> {
     const failed = await repository.markOrderFailed(input.orderId);
     if (failed === undefined) {
-      return;
+      return undefined;
     }
     logOrderStateChange({
       orderId: failed.id,
@@ -163,6 +165,7 @@ export function createOrdersService(options: OrdersServiceOptions) {
       reason: input.reason,
       requestId: input.requestId,
     });
+    return failed;
   }
 
   async function checkout(input: CheckoutInput): Promise<CheckoutResponse> {
@@ -266,6 +269,7 @@ export function createOrdersService(options: OrdersServiceOptions) {
         totalCents: pricing.totalCents,
         currency,
         holdExpiresAt,
+        requestId: input.requestId,
       });
       createdOrder = order;
       logOrderStateChange({
@@ -369,12 +373,28 @@ export function createOrdersService(options: OrdersServiceOptions) {
     } catch (error) {
       if (!cleanupDone && !providerSucceeded) {
         if (createdOrder !== undefined) {
-          await failOrder({
+          const failed = await failOrder({
             orderId: createdOrder.id,
             userId: input.userId,
             reason: providerAttempted ? "provider_failed" : "checkout_failed",
             requestId: input.requestId,
           }).catch(() => undefined);
+          if (providerAttempted && failed !== undefined) {
+            await options.paymentLogs?.writeBestEffort({
+              orderId: failed.id,
+              txRef: failed.id,
+              event: "CHECKOUT_PROVIDER_ERROR",
+              fromStatus: "pending_payment",
+              toStatus: "failed",
+              amountCents: failed.totalCents,
+              currency: failed.currency,
+              reasonCode: "provider_failed",
+              actorType: "provider",
+              requestId: input.requestId ?? null,
+              dedupeKey: `checkout-provider-error:${failed.id}`,
+              metadata: { httpStatus: error instanceof HttpError ? error.status : 502 },
+            });
+          }
           await releaseHolds({
             showtimeId: createdOrder.showtimeId,
             seatIds: createdOrder.seatIds,
@@ -428,12 +448,29 @@ export function createOrdersService(options: OrdersServiceOptions) {
         requestId: input.requestId,
         orderId: order.id,
       });
-      await failOrder({
+      const failed = await failOrder({
         orderId: order.id,
         userId: input.userId,
         reason: "customer_cancelled",
         requestId: input.requestId,
       });
+      if (failed !== undefined) {
+        await options.paymentLogs?.writeBestEffort({
+          orderId: failed.id,
+          txRef: failed.id,
+          event: "ORDER_CANCELLED_BY_USER",
+          fromStatus: "pending_payment",
+          toStatus: "failed",
+          amountCents: failed.totalCents,
+          currency: failed.currency,
+          reasonCode: "customer_cancelled",
+          actorType: "user",
+          actorId: input.userId,
+          requestId: input.requestId ?? null,
+          dedupeKey: `order-cancelled-by-user:${failed.id}`,
+          metadata: { seatCount: failed.seatIds.length },
+        });
+      }
       const updated = await repository.findOrderForUser(order.id, input.userId);
       return toOrderResponse(updated ?? order, options.ticketSigner);
     },
