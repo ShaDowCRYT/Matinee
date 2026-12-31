@@ -10,6 +10,7 @@ import {
   webhookEvents,
 } from "../../db/schema.js";
 import { isUniqueViolation } from "../../lib/errors.js";
+import type { PaymentLogService } from "../paymentLogs/types.js";
 import type {
   PaymentApplyOutcome,
   PaymentOrder,
@@ -40,7 +41,10 @@ function toOrder(row: typeof orders.$inferSelect): PaymentOrder {
   };
 }
 
-export function createPaymentRepository(db: Database): PaymentRepository {
+export function createPaymentRepository(
+  db: Database,
+  paymentLogs?: PaymentLogService,
+): PaymentRepository {
   async function loadSeatIds(orderId: string): Promise<string[]> {
     const rows = await db
       .select({ seatId: orderSeats.seatId })
@@ -149,6 +153,27 @@ export function createPaymentRepository(db: Database): PaymentRepository {
             providerRef: input.providerTxId,
             idempotencyRef: `${input.orderId}:charge`,
           });
+          if (paymentLogs !== undefined) {
+            const lateHonoured = input.allowedStatus === "expired";
+            await paymentLogs.write(
+              {
+                orderId: input.orderId,
+                txRef: input.orderId,
+                providerTxId: input.providerTxId,
+                event: lateHonoured ? "LATE_PAYMENT_HONOURED" : "PAYMENT_CONFIRMED",
+                fromStatus: input.allowedStatus ?? "pending_payment",
+                toStatus: "paid",
+                amountCents: row.totalCents,
+                currency: row.currency,
+                reasonCode: lateHonoured ? "late_webhook_honoured" : "webhook_verified",
+                actorType: "provider",
+                requestId: input.requestId ?? null,
+                dedupeKey: `${lateHonoured ? "late-payment-honoured" : "payment-confirmed"}:${input.orderId}`,
+                metadata: { seatCount: seatIds.length },
+              },
+              tx,
+            );
+          }
           return { status: "applied", order: toOrder(row), seatIds };
         });
       } catch (error) {
@@ -216,6 +241,41 @@ export function createPaymentRepository(db: Database): PaymentRepository {
               target: ledgerEntries.idempotencyRef,
               where: sql`${ledgerEntries.idempotencyRef} is not null`,
             });
+          if (paymentLogs !== undefined) {
+            const from = input.fromStatus ?? "pending_payment";
+            const failedOrder = from === "failed";
+            const reasonCode =
+              input.reasonCode ??
+              (failedOrder
+                ? "late_payment_on_failed_order"
+                : from === "expired"
+                  ? "late_webhook_seat_taken"
+                  : "booking_conflict_refund");
+            await paymentLogs.write(
+              {
+                orderId: input.orderId,
+                txRef: input.orderId,
+                providerTxId: input.providerTxId,
+                event: failedOrder
+                  ? "PAYMENT_ON_FAILED_ORDER_REFUND_QUEUED"
+                  : "LATE_PAYMENT_REFUND_QUEUED",
+                fromStatus: from,
+                toStatus: "refund_pending",
+                amountCents: row.totalCents,
+                currency: row.currency,
+                reasonCode,
+                actorType: "provider",
+                requestId: input.requestId ?? null,
+                dedupeKey: `${
+                  failedOrder
+                    ? "payment-on-failed-order-refund-queued"
+                    : "late-payment-refund-queued"
+                }:${input.orderId}`,
+                metadata: { seatCount: seatIds.length },
+              },
+              tx,
+            );
+          }
           return { status: "late_refunded", order: toOrder(row), seatIds };
         });
       } catch (error) {
@@ -272,6 +332,26 @@ export function createPaymentRepository(db: Database): PaymentRepository {
               target: ledgerEntries.idempotencyRef,
               where: sql`${ledgerEntries.idempotencyRef} is not null`,
             });
+          if (paymentLogs !== undefined) {
+            await paymentLogs.write(
+              {
+                orderId: input.orderId,
+                txRef: input.orderId,
+                providerTxId: input.providerTxId,
+                event: "REFUND_ACCEPTED",
+                fromStatus: "refund_pending",
+                toStatus: "refunded",
+                amountCents: row.totalCents,
+                currency: row.currency,
+                reasonCode: input.reasonCode ?? "refund_accepted",
+                actorType: "system",
+                requestId: input.requestId ?? null,
+                dedupeKey: `refund-accepted:${input.orderId}`,
+                metadata: { refundId: input.providerRef },
+              },
+              tx,
+            );
+          }
           return { status: "refunded", order: toOrder(row) };
         });
       } catch (error) {

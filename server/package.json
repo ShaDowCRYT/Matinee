@@ -24,7 +24,9 @@
     "checkout:check": "tsx scripts/checkout-check.ts",
     "refunds:check": "tsx scripts/refunds-check.ts",
     "waiting-room:check": "tsx scripts/waiting-room-check.ts",
-    "password-policy:check": "tsx scripts/password-policy-check.ts"
+    "password-policy:check": "tsx scripts/password-policy-check.ts",
+    "payment-log": "tsx scripts/payment-log.ts",
+    "payment-log:check": "tsx scripts/payment-log-check.ts"
   },
   "keywords": [],
   "author": "",

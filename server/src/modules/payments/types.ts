@@ -1,4 +1,6 @@
 import type { HoldStore } from "../holds/store.js";
+import type { PaymentLogService } from "../paymentLogs/types.js";
+import type { RateLimiter } from "../../middleware/rateLimit.js";
 import type { CacheStore } from "../../lib/cache.js";
 import type { PaymentProvider } from "../../providers/payments/types.js";
 import type { PaymentQueue } from "../../jobs/paymentsQueueAdapter.js";
@@ -65,16 +67,22 @@ export interface PaymentRepository {
     orderId: string;
     providerTxId: string;
     allowedStatus?: "pending_payment" | "expired";
+    requestId?: string;
   }): Promise<PaymentApplyOutcome>;
   markOrderFailed(orderId: string): Promise<PaymentOrder | undefined>;
   markOrderRefundPending(input: {
     orderId: string;
     providerTxId: string;
+    fromStatus?: "pending_payment" | "expired" | "failed";
+    requestId?: string;
+    reasonCode?: string;
   }): Promise<PaymentApplyOutcome>;
   markOrderRefunded(input: {
     orderId: string;
     providerRef: string;
     providerTxId: string;
+    requestId?: string;
+    reasonCode?: string;
   }): Promise<RefundOutcome>;
 }
 
@@ -82,6 +90,8 @@ export interface PaymentsServiceDeps {
   provider: PaymentProvider;
   queue: PaymentQueue;
   repository: PaymentRepository;
+  paymentLogs?: PaymentLogService;
+  signatureRejectLimiter?: RateLimiter;
 }
 
 export interface WebhookReceipt {
@@ -94,4 +104,5 @@ export interface PaymentsWorkerDeps {
   repository: PaymentRepository;
   holdStore: HoldStore;
   cacheStore: CacheStore;
+  paymentLogs?: PaymentLogService;
 }

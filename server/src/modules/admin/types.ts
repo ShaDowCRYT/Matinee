@@ -29,6 +29,15 @@ export interface CancellationResponse {
   refundCount: number;
 }
 
+export interface CancellationLogContext {
+  adminUserId?: string;
+  requestId?: string;
+}
+
 export interface AdminRepository {
-  cancelShowtime(showtimeId: string): Promise<ShowtimeCancellationResult | undefined>;
+  cancelShowtime(
+    showtimeId: string,
+    context?: CancellationLogContext,
+  ): Promise<ShowtimeCancellationResult | undefined>;
+  orderExists?(orderId: string): Promise<boolean>;
 }

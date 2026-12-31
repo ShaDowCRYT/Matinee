@@ -1,11 +1,51 @@
 import { HttpError } from "../../lib/errors.js";
 import { logger } from "../../lib/logger.js";
+import { hashRateLimitValue } from "../../middleware/rateLimit.js";
 import { webhookHeadersSchema, webhookPayloadSchema } from "./schema.js";
 import type { PaymentsServiceDeps, WebhookReceipt } from "./types.js";
 
+const UUID_PATTERN =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+function safeOrderId(value: string): string | null {
+  return UUID_PATTERN.test(value) ? value : null;
+}
+
+export interface WebhookRequestContext {
+  ip?: string;
+  requestId?: string;
+}
+
 export function createPaymentsService(deps: PaymentsServiceDeps) {
+  async function logSignatureRejected(context?: WebhookRequestContext): Promise<void> {
+    if (deps.paymentLogs === undefined) return;
+    const ipHash = hashRateLimitValue(context?.ip ?? "unknown");
+    if (deps.signatureRejectLimiter !== undefined) {
+      try {
+        await deps.signatureRejectLimiter.consume(
+          `payment-log:webhook-signature-rejected:${ipHash}`,
+          1,
+          60,
+        );
+      } catch {
+        return;
+      }
+    }
+    await deps.paymentLogs.writeBestEffort({
+      event: "WEBHOOK_SIGNATURE_REJECTED",
+      reasonCode: "invalid_signature",
+      actorType: "system",
+      requestId: context?.requestId ?? null,
+      metadata: { httpStatus: 401 },
+    });
+  }
+
   return {
-    async receiveWebhook(rawBody: string, headers: unknown): Promise<WebhookReceipt> {
+    async receiveWebhook(
+      rawBody: string,
+      headers: unknown,
+      context?: WebhookRequestContext,
+    ): Promise<WebhookReceipt> {
       const parsedHeaders = webhookHeadersSchema.safeParse(headers);
       if (
         !parsedHeaders.success ||
@@ -13,6 +53,7 @@ export function createPaymentsService(deps: PaymentsServiceDeps) {
           headers as Record<string, string | string[] | undefined>,
         )
       ) {
+        await logSignatureRejected(context);
         throw new HttpError(401, "Unauthorized", "UNAUTHORIZED");
       }
 
@@ -47,6 +88,16 @@ export function createPaymentsService(deps: PaymentsServiceDeps) {
         },
       };
 
+      await deps.paymentLogs?.writeBestEffort({
+        orderId: safeOrderId(parsed.txRef),
+        txRef: parsed.txRef,
+        providerTxId: parsed.providerTxId,
+        event: "WEBHOOK_RECEIVED",
+        actorType: "provider",
+        requestId: context?.requestId ?? null,
+        dedupeKey: `webhook-received:${eventId}`,
+      });
+
       let insertResult: "inserted" | "duplicate";
       try {
         insertResult = await deps.repository.insertEvent({
@@ -58,6 +109,15 @@ export function createPaymentsService(deps: PaymentsServiceDeps) {
       }
 
       if (insertResult === "duplicate") {
+        await deps.paymentLogs?.writeBestEffort({
+          orderId: safeOrderId(parsed.txRef),
+          txRef: parsed.txRef,
+          providerTxId: parsed.providerTxId,
+          event: "WEBHOOK_DUPLICATE",
+          actorType: "provider",
+          requestId: context?.requestId ?? null,
+          metadata: { httpStatus: 200 },
+        });
         let existing;
         try {
           existing = await deps.repository.findEvent(eventId);

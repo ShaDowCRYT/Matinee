@@ -42,6 +42,8 @@ import { createOrdersService } from "./modules/orders/service.js";
 import { createTicketsRepository } from "./modules/tickets/repository.js";
 import { createTicketsRouter } from "./modules/tickets/routes.js";
 import { createTicketsService } from "./modules/tickets/service.js";
+import { createPaymentLogRepository } from "./modules/paymentLogs/repository.js";
+import { createPaymentLogService } from "./modules/paymentLogs/service.js";
 import { createFlutterwaveProvider } from "./providers/payments/flutterwave.js";
 import { createPaymentQueue, createPaymentWorker } from "./jobs/paymentsQueue.js";
 import { createPaymentQueueAdapter } from "./jobs/paymentsQueueAdapter.js";
@@ -99,6 +101,10 @@ const tmdbService = createTmdbService({
 const catalogueService = createCatalogueService({
   repository: createCatalogueRepository(getDatabase(), getReadDatabase()),
   cacheStore,
+});
+
+const paymentLogs = createPaymentLogService({
+  repository: createPaymentLogRepository(getDatabase()),
 });
 
 const redisAdapter = createRedisAdapter(redis);
@@ -210,7 +216,7 @@ const paymentProvider =
       })
     : undefined;
 
-const paymentRepository = createPaymentRepository(getDatabase());
+const paymentRepository = createPaymentRepository(getDatabase(), paymentLogs);
 const paymentQueueRuntime =
   paymentProvider !== undefined
     ? createPaymentQueue({ redisUrl: env.REDIS_URL })
@@ -238,15 +244,16 @@ const ticketsService = createTicketsService({
   signer: ticketSigner,
 });
 const adminService = createAdminService({
-  repository: createAdminRepository(getDatabase()),
+  repository: createAdminRepository(getDatabase(), paymentLogs),
   queue: refundQueue,
   holdStore,
   cacheStore: redis,
+  paymentLogs,
 });
 
 const ordersService = createOrdersService({
   db: getDatabase(),
-  repository: createOrdersRepository(getDatabase()),
+  repository: createOrdersRepository(getDatabase(), paymentLogs),
   idempotencyRepository: createIdempotencyRepository(),
   holdStore,
   ticketSigner,
@@ -257,6 +264,7 @@ const ordersService = createOrdersService({
   currency: "USD",
   serviceFeePercent: env.SERVICE_FEE_PERCENT,
   serviceFeeMinCents: env.SERVICE_FEE_MIN_CENTS,
+  paymentLogs,
 });
 const paymentsService =
   paymentProvider !== undefined && paymentQueue !== undefined
@@ -264,6 +272,8 @@ const paymentsService =
         provider: paymentProvider,
         queue: paymentQueue,
         repository: paymentRepository,
+        paymentLogs,
+        signatureRejectLimiter: createRedisFixedWindowLimiter(redisAdapter),
       })
     : undefined;
 const paymentsWebhookRouter =
@@ -283,6 +293,7 @@ const paymentWorkerRuntime =
           repository: paymentRepository,
           holdStore,
           cacheStore,
+          paymentLogs,
         }),
       )
     : undefined;
@@ -294,6 +305,7 @@ const refundWorkerRuntime =
         createPaymentsRefundWorker({
           provider: paymentProvider,
           repository: paymentRepository,
+          paymentLogs,
         }),
       )
     : undefined;
@@ -302,8 +314,9 @@ const ordersWorkerRuntime = env.RUN_WORKER
   ? createOrdersWorker(
       { redisUrl: env.REDIS_URL },
       createOrdersExpiryWorker({
-        repository: createOrdersRepository(getDatabase()),
+        repository: createOrdersRepository(getDatabase(), paymentLogs),
         holdStore,
+        paymentLogs,
       }),
     )
   : undefined;

@@ -53,12 +53,6 @@ export function createApp(deps: AppDependencies): Express {
     app.use(deps.overloadGuard);
   }
 
-  if (deps.paymentsWebhookRouter) {
-    app.use("/webhooks/flutterwave", deps.paymentsWebhookRouter);
-  }
-
-  app.use(express.json({ limit: "10kb" }));
-
   app.use((req, res, next) => {
     const requestId = randomUUID();
     (req as RequestWithUser).requestId = requestId;
@@ -77,6 +71,12 @@ export function createApp(deps: AppDependencies): Express {
 
     next();
   });
+
+  if (deps.paymentsWebhookRouter) {
+    app.use("/webhooks/flutterwave", deps.paymentsWebhookRouter);
+  }
+
+  app.use(express.json({ limit: "10kb" }));
 
   app.get("/health", async (_req, res) => {
     const [databaseOk, redisOk] = await Promise.all([

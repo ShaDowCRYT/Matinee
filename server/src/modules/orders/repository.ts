@@ -3,6 +3,7 @@ import { and, eq, inArray, lt } from "drizzle-orm";
 import type { Database } from "../../db/client.js";
 import { runInTransaction } from "../../db/transaction.js";
 import { bookings, orderSeats, orders, seats, showtimes } from "../../db/schema.js";
+import type { PaymentLogService } from "../paymentLogs/types.js";
 import type {
   CreateOrderInput,
   ExpirableOrder,
@@ -40,7 +41,10 @@ function toOrderRecord(
   };
 }
 
-export function createOrdersRepository(db: Database): OrdersRepository {
+export function createOrdersRepository(
+  db: Database,
+  paymentLogs?: PaymentLogService,
+): OrdersRepository {
   async function loadSeatIds(orderId: string): Promise<string[]> {
     const rows = await db
       .select({ seatId: orderSeats.seatId })
@@ -166,6 +170,26 @@ export function createOrdersRepository(db: Database): OrdersRepository {
           .from(orderSeats)
           .innerJoin(seats, eq(orderSeats.seatId, seats.id))
           .where(eq(orderSeats.orderId, input.id));
+        if (paymentLogs !== undefined) {
+          await paymentLogs.write(
+            {
+              orderId: input.id,
+              txRef: input.id,
+              event: "CHECKOUT_INITIATED",
+              fromStatus: null,
+              toStatus: "pending_payment",
+              amountCents: input.totalCents,
+              currency: input.currency,
+              reasonCode: "checkout_created",
+              actorType: "user",
+              actorId: input.userId,
+              requestId: input.requestId ?? null,
+              dedupeKey: `checkout-initiated:${input.id}`,
+              metadata: { seatCount: input.seatIds.length },
+            },
+            tx,
+          );
+        }
         return toOrderRecord(row, input.seatIds, seatSummaries);
       });
     },

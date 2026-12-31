@@ -124,7 +124,13 @@ describe("payment refund worker", () => {
 
     expect(current.status).toBe("refunded");
     expect(repository.refunded).toEqual([
-      { orderId: "order-1", providerRef: "refund-1", providerTxId: "123456" },
+      {
+        orderId: "order-1",
+        providerRef: "refund-1",
+        providerTxId: "123456",
+        requestId: "refund-order-1",
+        reasonCode: "late_webhook_seat_taken",
+      },
     ]);
     expect(repository.ledger).toEqual([
       { amountCents: -2160, idempotencyRef: "order-1:refund", providerRef: "refund-1" },

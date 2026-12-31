@@ -3,16 +3,21 @@
 import type { Database } from "../../db/client.js";
 import { runInTransaction } from "../../db/transaction.js";
 import { movies, orderSeats, orders, screens, showtimes } from "../../db/schema.js";
+import type { PaymentLogService } from "../paymentLogs/types.js";
 import type {
   AdminRepository,
+  CancellationLogContext,
   FailedOrder,
   RefundableOrder,
   ShowtimeCancellationResult,
 } from "./types.js";
 
-export function createAdminRepository(db: Database): AdminRepository {
+export function createAdminRepository(
+  db: Database,
+  paymentLogs?: PaymentLogService,
+): AdminRepository {
   return {
-    async cancelShowtime(showtimeId) {
+    async cancelShowtime(showtimeId: string, context?: CancellationLogContext) {
       return runInTransaction(db, async (tx) => {
         const existing = await tx
           .select({
@@ -53,6 +58,22 @@ export function createAdminRepository(db: Database): AdminRepository {
         const newlyCancelled = cancelled.length > 0;
 
         if (newlyCancelled) {
+          const paidRows = await tx
+            .select({
+              orderId: orders.id,
+              userId: orders.userId,
+              providerTxId: orders.providerTxId,
+              amountCents: orders.totalCents,
+              currency: orders.currency,
+            })
+            .from(orders)
+            .where(
+              and(
+                eq(orders.showtimeId, showtimeId),
+                eq(orders.status, "paid"),
+                isNotNull(orders.providerTxId),
+              ),
+            );
           await tx
             .update(orders)
             .set({ status: "refund_pending", updatedAt: new Date() })
@@ -63,6 +84,28 @@ export function createAdminRepository(db: Database): AdminRepository {
                 isNotNull(orders.providerTxId),
               ),
             );
+          if (paymentLogs !== undefined) {
+            for (const order of paidRows) {
+              await paymentLogs.write(
+                {
+                  orderId: order.orderId,
+                  txRef: order.orderId,
+                  providerTxId: order.providerTxId,
+                  event: "SHOWTIME_CANCELLED_REFUND_QUEUED",
+                  fromStatus: "paid",
+                  toStatus: "refund_pending",
+                  amountCents: order.amountCents,
+                  currency: order.currency,
+                  reasonCode: "showtime_cancelled",
+                  actorType: "admin",
+                  actorId: context?.adminUserId ?? null,
+                  requestId: context?.requestId ?? null,
+                  dedupeKey: `showtime-cancelled-refund-queued:${order.orderId}`,
+                },
+                tx,
+              );
+            }
+          }
 
           await tx
             .update(orders)
@@ -146,6 +189,15 @@ export function createAdminRepository(db: Database): AdminRepository {
           failedOrders,
         } satisfies ShowtimeCancellationResult;
       });
+    },
+
+    async orderExists(orderId: string): Promise<boolean> {
+      const rows = await db
+        .select({ id: orders.id })
+        .from(orders)
+        .where(eq(orders.id, orderId))
+        .limit(1);
+      return rows.length > 0;
     },
   };
 }

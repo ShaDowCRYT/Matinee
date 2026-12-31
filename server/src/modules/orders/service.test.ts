@@ -5,6 +5,8 @@ import { logger } from "../../lib/logger.js";
 import { createTicketSigner } from "../../lib/tickets.js";
 import { createFakePaymentProvider } from "../../providers/payments/fake.js";
 import type { HoldStore } from "../holds/store.js";
+import type { PaymentLogService } from "../paymentLogs/types.js";
+import { createTestPaymentLogs } from "../../test/paymentLogs.js";
 import type { IdempotencyRecord, IdempotencyRepository } from "./idempotency.js";
 import { createOrdersService } from "./service.js";
 import type {
@@ -206,6 +208,7 @@ function makeService(overrides: {
   provider?: ReturnType<typeof createFakePaymentProvider>;
   ticketSigner?: ReturnType<typeof createTicketSigner>;
   queue?: { enqueueExpireOrder: (data: { orderId: string }, options?: { delayMs?: number }) => Promise<void> };
+  paymentLogs?: PaymentLogService;
 } = {}) {
   return createOrdersService({
     db: {} as Database,
@@ -220,6 +223,7 @@ function makeService(overrides: {
     currency: "USD",
     serviceFeePercent: 8,
     serviceFeeMinCents: 50,
+    paymentLogs: overrides.paymentLogs,
     now: () => NOW,
   });
 }
@@ -483,6 +487,83 @@ describe("orders service", () => {
     expect(result.status).toBe("failed");
     expect(repository.markOrderFailed).toHaveBeenCalledWith(ORDER_ID);
     expect(holdStore.release).toHaveBeenCalledTimes(2);
+  });
+
+  it("writes one CHECKOUT_PROVIDER_ERROR row when the provider fails", async () => {
+    const logs = createTestPaymentLogs({ now: () => NOW });
+    const repository = makeRepository();
+    const holdStore = makeHoldStore();
+    const provider = createFakePaymentProvider({ checkoutError: new Error("provider down") });
+    const service = makeService({ repository, holdStore, provider, paymentLogs: logs.service });
+
+    await expect(
+      service.checkout({ ...checkoutInput, requestId: "request-provider" }),
+    ).rejects.toMatchObject({ status: 502, code: "PAYMENT_PROVIDER_UNAVAILABLE" });
+
+    expect(logs.repository.rows).toHaveLength(1);
+    expect(logs.repository.rows[0]).toMatchObject({
+      orderId: ORDER_ID,
+      txRef: ORDER_ID,
+      event: "CHECKOUT_PROVIDER_ERROR",
+      fromStatus: "pending_payment",
+      toStatus: "failed",
+      amountCents: 2160,
+      currency: "USD",
+      reasonCode: "provider_failed",
+      actorType: "provider",
+      requestId: "request-provider",
+      dedupeKey: `checkout-provider-error:${ORDER_ID}`,
+      metadata: { httpStatus: 502 },
+    });
+  });
+
+  it("writes one ORDER_CANCELLED_BY_USER row when the customer cancels", async () => {
+    const logs = createTestPaymentLogs({ now: () => NOW });
+    const repository = makeRepository();
+    const holdStore = makeHoldStore();
+    const service = makeService({ repository, holdStore, paymentLogs: logs.service });
+
+    const result = await service.cancelOrder({
+      userId: USER_ID,
+      orderId: ORDER_ID,
+      requestId: "request-cancel",
+    });
+
+    expect(result.status).toBe("failed");
+    expect(logs.repository.rows).toHaveLength(1);
+    expect(logs.repository.rows[0]).toMatchObject({
+      orderId: ORDER_ID,
+      txRef: ORDER_ID,
+      event: "ORDER_CANCELLED_BY_USER",
+      fromStatus: "pending_payment",
+      toStatus: "failed",
+      amountCents: 2160,
+      currency: "USD",
+      reasonCode: "customer_cancelled",
+      actorType: "user",
+      actorId: USER_ID,
+      requestId: "request-cancel",
+      dedupeKey: `order-cancelled-by-user:${ORDER_ID}`,
+      metadata: { seatCount: 2 },
+    });
+  });
+
+  it("does not fail cancellation when the best-effort payment log write fails", async () => {
+    const errorSpy = vi.spyOn(logger, "error").mockImplementation(() => undefined);
+    const logs = createTestPaymentLogs({ now: () => NOW });
+    logs.repository.failError = new Error("log store down");
+    const repository = makeRepository();
+    const holdStore = makeHoldStore();
+    const service = makeService({ repository, holdStore, paymentLogs: logs.service });
+
+    const result = await service.cancelOrder({ userId: USER_ID, orderId: ORDER_ID });
+
+    expect(result.status).toBe("failed");
+    expect(errorSpy).toHaveBeenCalledWith("payment log write failed", {
+      event: "ORDER_CANCELLED_BY_USER",
+      orderId: ORDER_ID,
+      error: "log store down",
+    });
   });
 
   it("rejects cancelling a paid order", async () => {

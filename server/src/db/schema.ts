@@ -318,3 +318,70 @@ export const idempotencyKeys = pgTable(
   },
   (table) => [primaryKey({ columns: [table.userId, table.key] })],
 );
+
+export const PAYMENT_LOG_EVENTS = [
+  "CHECKOUT_INITIATED",
+  "CHECKOUT_PROVIDER_ERROR",
+  "ORDER_CANCELLED_BY_USER",
+  "ORDER_EXPIRED",
+  "WEBHOOK_RECEIVED",
+  "WEBHOOK_SIGNATURE_REJECTED",
+  "WEBHOOK_DUPLICATE",
+  "VERIFICATION_ATTEMPTED",
+  "VERIFICATION_FAILED",
+  "PAYMENT_CONFIRMED",
+  "LATE_PAYMENT_HONOURED",
+  "LATE_PAYMENT_REFUND_QUEUED",
+  "PAYMENT_ON_FAILED_ORDER_REFUND_QUEUED",
+  "PAYMENT_NEEDS_REVIEW",
+  "SHOWTIME_CANCELLED_REFUND_QUEUED",
+  "REFUND_REQUESTED",
+  "REFUND_ACCEPTED",
+  "REFUND_REJECTED",
+  "REFUND_STUCK",
+] as const;
+
+export const PAYMENT_LOG_ACTOR_TYPES = ["user", "system", "provider", "admin"] as const;
+
+export const paymentLogs = pgTable(
+  "payment_logs",
+  {
+    id: uuid("id")
+      .primaryKey()
+      .default(sql`gen_random_uuid()`),
+    orderId: uuid("order_id").references(() => orders.id),
+    txRef: text("tx_ref"),
+    provider: text("provider").notNull().default("flutterwave"),
+    providerTxId: text("provider_tx_id"),
+    event: text("event").notNull(),
+    fromStatus: text("from_status"),
+    toStatus: text("to_status"),
+    amountCents: integer("amount_cents"),
+    currency: text("currency"),
+    reasonCode: text("reason_code"),
+    actorType: text("actor_type").notNull(),
+    actorId: uuid("actor_id"),
+    requestId: text("request_id"),
+    dedupeKey: text("dedupe_key"),
+    metadata: jsonb("metadata").$type<Record<string, unknown>>().notNull().default({}),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (table) => [
+    uniqueIndex("payment_logs_dedupe_key_unique")
+      .on(table.dedupeKey)
+      .where(sql`${table.dedupeKey} is not null`),
+    index("payment_logs_order_id_created_at_idx").on(table.orderId, table.createdAt),
+    index("payment_logs_provider_tx_id_idx").on(table.providerTxId),
+    index("payment_logs_created_at_idx").on(table.createdAt),
+    check(
+      "payment_logs_event_check",
+      sql`${table.event} in ('CHECKOUT_INITIATED', 'CHECKOUT_PROVIDER_ERROR', 'ORDER_CANCELLED_BY_USER', 'ORDER_EXPIRED', 'WEBHOOK_RECEIVED', 'WEBHOOK_SIGNATURE_REJECTED', 'WEBHOOK_DUPLICATE', 'VERIFICATION_ATTEMPTED', 'VERIFICATION_FAILED', 'PAYMENT_CONFIRMED', 'LATE_PAYMENT_HONOURED', 'LATE_PAYMENT_REFUND_QUEUED', 'PAYMENT_ON_FAILED_ORDER_REFUND_QUEUED', 'PAYMENT_NEEDS_REVIEW', 'SHOWTIME_CANCELLED_REFUND_QUEUED', 'REFUND_REQUESTED', 'REFUND_ACCEPTED', 'REFUND_REJECTED', 'REFUND_STUCK')`,
+    ),
+    check(
+      "payment_logs_actor_type_check",
+      sql`${table.actorType} in ('user', 'system', 'provider', 'admin')`,
+    ),
+  ],
+);

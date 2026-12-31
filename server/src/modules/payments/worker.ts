@@ -8,6 +8,13 @@ import { soldSeatsCacheKey } from "../holds/availability.js";
 import { applyVerifiedPayment } from "./paymentApply.js";
 import type { PaymentsWorkerDeps } from "./types.js";
 
+const UUID_PATTERN =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+function isUuidLike(value: string): boolean {
+  return UUID_PATTERN.test(value);
+}
+
 function payloadProviderTxId(payload: unknown): string {
   if (typeof payload !== "object" || payload === null) {
     return "";
@@ -27,6 +34,16 @@ export function createPaymentsWebhookWorker(
     const { eventKey, orderId, txRef } = job.data;
     const event = await deps.repository.findEvent(eventKey);
     if (event === undefined || event.processedAt !== null) {
+      if (event !== undefined && event.processedAt !== null) {
+        await deps.paymentLogs?.writeBestEffort({
+          orderId: isUuidLike(orderId) ? orderId : null,
+          txRef,
+          event: "WEBHOOK_DUPLICATE",
+          actorType: "provider",
+          requestId: eventKey,
+          metadata: { jobId: String(job.id ?? eventKey) },
+        });
+      }
       return;
     }
 
@@ -44,12 +61,14 @@ export function createPaymentsWebhookWorker(
           repository: deps.repository,
           holdStore: deps.holdStore,
           queue: deps.queue,
+          paymentLogs: deps.paymentLogs,
         },
         {
           eventId: eventKey,
           orderId,
           txRef,
           providerTxId,
+          attempt: job.attemptsMade + 1,
         },
       );
     } catch (error) {
