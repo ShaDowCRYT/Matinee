@@ -3,7 +3,7 @@ import Svg, { Circle, Path, Line, Polyline, Rect } from "react-native-svg";
 import { useTheme } from "../../theme/useTheme";
 import type { IconProps } from "./types";
 
-const sizeMap = { sm: 16, md: 24, lg: 32 } as const;
+const sizeMap = { xs: 20, sm: 16, md: 24, lg: 32 } as const;
 
 export function Icon({ name, size = "md", color = "textPrimary", accessibilityLabel }: IconProps) {
   const { color: themeColor } = useTheme();
@@ -55,6 +55,10 @@ function renderIcon(name: IconProps["name"], common: { stroke: string; strokeWid
       return (<><Circle cx="12" cy="12" r="9" {...common} /><Line x1="12" y1="16" x2="12" y2="12" {...common} /><Line x1="12" y1="8" x2="12.01" y2="8" {...common} /></>);
     case "check-circle":
       return (<><Path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" {...common} /><Polyline points="22 4 12 14.01 9 11.01" {...common} /></>);
+    case "sliders":
+      return (<><Line x1="4" y1="21" x2="4" y2="14" {...common} /><Line x1="4" y1="10" x2="4" y2="3" {...common} /><Line x1="12" y1="21" x2="12" y2="12" {...common} /><Line x1="12" y1="8" x2="12" y2="3" {...common} /><Line x1="20" y1="21" x2="20" y2="16" {...common} /><Line x1="20" y1="12" x2="20" y2="3" {...common} /><Line x1="1" y1="14" x2="7" y2="14" {...common} /><Line x1="9" y1="8" x2="15" y2="8" {...common} /><Line x1="17" y1="16" x2="23" y2="16" {...common} /></>);
+    case "log-out":
+      return (<><Path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" {...common} /><Polyline points="16 17 21 12 16 7" {...common} /><Line x1="21" y1="12" x2="9" y2="12" {...common} /></>);
     default:
       return <Circle cx="12" cy="12" r="9" {...common} />;
   }
