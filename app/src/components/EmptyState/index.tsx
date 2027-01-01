@@ -7,7 +7,7 @@ import { Icon } from "../Icon";
 import { Button } from "../Button";
 import type { EmptyStateProps } from "./types";
 
-export function EmptyState({ type, title, body, actionLabel, onAction, accessibilityLabel }: EmptyStateProps) {
+export function EmptyState({ type, title, body, actionLabel, onAction, actionVariant = "secondary", caption, accessibilityLabel }: EmptyStateProps) {
   const { color } = useTheme();
   const icon = type === "error" ? "alert" : type === "offline" ? "wifi-off" : type === "busy" ? "clock" : "film";
   return (
@@ -17,7 +17,8 @@ export function EmptyState({ type, title, body, actionLabel, onAction, accessibi
       </View>
       <Text variant="title2" align="center">{title}</Text>
       <Text variant="body" color="textSecondary" align="center" style={{ marginTop: tokens.space.sm }}>{body}</Text>
-      {actionLabel && onAction ? <Button label={actionLabel} onPress={onAction} accessibilityLabel={actionLabel} variant="secondary" style={{ marginTop: tokens.space.lg }} /> : null}
+      {actionLabel && onAction ? <Button label={actionLabel} onPress={onAction} accessibilityLabel={actionLabel} variant={actionVariant} style={{ marginTop: tokens.space.lg }} /> : null}
+      {caption ? <Text variant="caption" color="textSecondary" align="center" style={{ marginTop: tokens.space.sm }}>{caption}</Text> : null}
     </View>
   );
 }

@@ -35,7 +35,7 @@ export function createAuthActions(deps: AuthActionsDeps) {
       }
       if (error instanceof ApiError && error.status === 401) {
         await deps.storage.clearRefreshToken();
-        deps.store.getState().clear();
+        deps.store.getState().markSessionEnded();
         return;
       }
       await deps.storage.clearRefreshToken();
@@ -82,7 +82,12 @@ export function createAuthActions(deps: AuthActionsDeps) {
     deps.store.getState().clear();
   }
 
-  return { restore, signIn, signUp, signOut, signOutAll, clearLocal };
+  async function endSession(): Promise<void> {
+    await deps.storage.clearRefreshToken();
+    deps.store.getState().markSessionEnded();
+  }
+
+  return { restore, signIn, signUp, signOut, signOutAll, clearLocal, endSession };
 }
 
 export function configureSessionClient(): void {
@@ -91,9 +96,7 @@ export function configureSessionClient(): void {
     getRefreshToken: () => authStorage.readRefreshToken(),
     saveRefreshToken: (value) => authStorage.saveRefreshToken(value),
     setAccessToken: (accessToken) => useSessionStore.getState().setAccessToken(accessToken),
-    clearSession: () => {
-      void authActions.clearLocal();
-    },
+    clearSession: () => authActions.endSession(),
     refresh: (refreshToken) => refreshSession(refreshToken),
     fetcher: undefined,
   });

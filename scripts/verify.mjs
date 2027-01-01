@@ -357,6 +357,128 @@ function checkDesignTokenRules() {
   return mark(label, hits.length === 0);
 }
 
+function collectSourceFiles(rootDir, extensions) {
+  const files = [];
+  if (!fs.existsSync(rootDir)) return files;
+  function walk(dir) {
+    for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+      if (
+        entry.isDirectory() &&
+        ["node_modules", ".expo", ".git", "dist", "coverage", "build"].includes(entry.name)
+      ) {
+        continue;
+      }
+      const abs = path.join(dir, entry.name);
+      if (entry.isDirectory()) {
+        walk(abs);
+      } else if (extensions.some((extension) => entry.name.endsWith(extension))) {
+        files.push(abs);
+      }
+    }
+  }
+  walk(rootDir);
+  return files;
+}
+
+function checkPressableRoles() {
+  const label = "Rule scan: every Pressable has accessibilityRole";
+  log("\nRule scan: every Pressable has accessibilityRole");
+  const files = collectSourceFiles(path.join(appDir, "src"), [".tsx", ".ts"]).filter(
+    (abs) => !/\.test\.(ts|tsx)$/.test(abs),
+  );
+  const hits = [];
+
+  for (const abs of files) {
+    const rel = path.relative(root, abs).replace(/\\/g, "/");
+    const content = fs.readFileSync(abs, "utf8");
+    const tagPattern = /<(Pressable|TouchableOpacity)\b/g;
+    let match;
+    while ((match = tagPattern.exec(content)) !== null) {
+      let index = tagPattern.lastIndex;
+      let depth = 0;
+      let quote = null;
+      let escaped = false;
+      let end = -1;
+      for (; index < content.length; index += 1) {
+        const char = content[index];
+        if (quote !== null) {
+          if (escaped) {
+            escaped = false;
+          } else if (char === "\\") {
+            escaped = true;
+          } else if (char === quote) {
+            quote = null;
+          }
+          continue;
+        }
+        if (char === '"' || char === "'" || char === "`") {
+          quote = char;
+        } else if (char === "{") {
+          depth += 1;
+        } else if (char === "}") {
+          if (depth > 0) depth -= 1;
+        } else if (char === ">" && depth === 0) {
+          end = index;
+          break;
+        }
+      }
+      if (end < 0) continue;
+      const tag = content.slice(match.index, end + 1);
+      if (!/\baccessibilityRole\s*=/.test(tag)) {
+        const line = content.slice(0, match.index).split(/\r?\n/).length;
+        hits.push(`${rel}:${line}`);
+      }
+      tagPattern.lastIndex = end + 1;
+    }
+  }
+
+  for (const hit of hits) {
+    log(`  Found: ${hit}`);
+  }
+  return mark(label, hits.length === 0);
+}
+
+function checkExpoPublicVarRules() {
+  const label = "Rule scan: EXPO_PUBLIC_ names never contain KEY, SECRET, TOKEN or PASSWORD";
+  log("\nRule scan: EXPO_PUBLIC_ variable names");
+  const forbidden = /(KEY|SECRET|TOKEN|PASSWORD)/i;
+  const allowedByDesign = new Set(["EXPO_PUBLIC_SENTRY_DSN"]);
+  const files = collectSourceFiles(appDir, [".ts", ".tsx", ".js", ".json", ".example", ".env"]);
+  for (const extra of [path.join(appDir, ".env.example"), path.join(appDir, ".env")]) {
+    if (fs.existsSync(extra) && fs.statSync(extra).isFile()) files.push(extra);
+  }
+  const hits = [];
+  const seen = new Set();
+
+  for (const abs of files) {
+    let content;
+    try {
+      content = fs.readFileSync(abs, "utf8");
+    } catch {
+      continue;
+    }
+    if (content.includes("\0")) continue;
+    const rel = path.relative(root, abs).replace(/\\/g, "/");
+    const namePattern = /\bEXPO_PUBLIC_[A-Z0-9_]+\b/g;
+    let match;
+    while ((match = namePattern.exec(content)) !== null) {
+      const name = match[0];
+      if (allowedByDesign.has(name)) continue;
+      if (!forbidden.test(name)) continue;
+      const key = `${rel}:${name}`;
+      if (seen.has(key)) continue;
+      seen.add(key);
+      const line = content.slice(0, match.index).split(/\r?\n/).length;
+      hits.push(`${rel}:${line}: ${name}`);
+    }
+  }
+
+  for (const hit of hits) {
+    log(`  Found: ${hit}`);
+  }
+  return mark(label, hits.length === 0);
+}
+
 function isEnvFile(name) {
   return (
     name === ".env" ||
@@ -501,6 +623,12 @@ function main() {
     return finish();
   }
   if (!checkDesignTokenRules()) {
+    return finish();
+  }
+  if (!checkPressableRoles()) {
+    return finish();
+  }
+  if (!checkExpoPublicVarRules()) {
     return finish();
   }
   if (!runIsolatedServerTests()) {

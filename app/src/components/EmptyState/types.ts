@@ -5,5 +5,7 @@ export type EmptyStateProps = {
   body: string;
   actionLabel?: string;
   onAction?: () => void;
+  actionVariant?: "primary" | "secondary";
+  caption?: string;
   accessibilityLabel?: string;
 };

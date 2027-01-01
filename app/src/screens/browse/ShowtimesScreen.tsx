@@ -2,12 +2,12 @@ import React, { useState } from "react";
 import { ScrollView, StyleSheet, View } from "react-native";
 import { router } from "expo-router";
 
-import { mapApiError } from "../../api/errors";
 import { Button } from "../../components/Button";
 import { Card } from "../../components/Card";
 import { Chip } from "../../components/Chip";
 import { EmptyState } from "../../components/EmptyState";
 import { Skeleton } from "../../components/Skeleton";
+import { SystemState } from "../../components/SystemState";
 import { Text } from "../../components/Text";
 import { TopBar } from "../../components/TopBar";
 import { useMovieShowtimes } from "../../features/showtimes/hooks";
@@ -61,24 +61,16 @@ export function ShowtimesScreen({
           <Skeleton shape="block" width="100%" height={120} />
         </View>
       ) : showtimesQuery.isError || !showtimesQuery.data ? (
-        (() => {
-          const mapped = mapApiError(showtimesQuery.error);
-          const emptyType =
-            mapped.kind === "offline" ? "offline" : mapped.kind === "busy" ? "busy" : "error";
-          return (
-            <View style={styles.centered}>
-              <EmptyState
-                type={emptyType}
-                title="Could not load showtimes"
-                body={mapped.copy}
-                actionLabel="Retry"
-                onAction={() => {
-                  void showtimesQuery.refetch();
-                }}
-              />
-            </View>
-          );
-        })()
+        <View style={styles.centered}>
+          <SystemState
+            error={showtimesQuery.error}
+            onRetry={() => {
+              void showtimesQuery.refetch();
+            }}
+            errorTitle="Could not load showtimes"
+            busyTitle="Showtimes are busy right now"
+          />
+        </View>
       ) : (
         <>
           <ScrollView contentContainerStyle={styles.scrollContent}>
