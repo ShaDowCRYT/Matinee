@@ -15,6 +15,7 @@ import { EmptyState } from "../../components/EmptyState";
 import { FormAlert } from "../../components/FormAlert";
 import { Icon } from "../../components/Icon";
 import { Skeleton } from "../../components/Skeleton";
+import { SystemState } from "../../components/SystemState";
 import { Text } from "../../components/Text";
 import { tokens } from "../../theme/tokens";
 import { useTheme } from "../../theme/useTheme";
@@ -100,21 +101,19 @@ export function TicketScreen({ orderId }: TicketScreenProps) {
   if (detailQuery.isError || !detailQuery.data) {
     const mapped = mapApiError(detailQuery.error);
     const fatal = mapped.kind === "fatal";
-    const emptyType = mapped.kind === "offline" ? "offline" : mapped.kind === "busy" ? "busy" : "error";
     return (
       <View style={[styles.screen, { backgroundColor: color.bg }]}>
         <Header onBack={goBack} />
         <View style={styles.centered}>
-          <EmptyState
-            type={emptyType}
-            title={fatal ? "Ticket not found" : "Could not load ticket"}
-            body={mapped.copy}
-            actionLabel={fatal ? "Back to my tickets" : "Retry"}
-            onAction={
-              fatal
-                ? () => router.replace("/(tabs)/tickets" as never)
-                : () => { void detailQuery.refetch(); }
-            }
+          <SystemState
+            error={detailQuery.error}
+            onRetry={() => { void detailQuery.refetch(); }}
+            errorTitle={fatal ? "Ticket not found" : "Could not load ticket"}
+            busyTitle="Ticket is busy right now"
+            fatalAction={{
+              label: "Back to my tickets",
+              onPress: () => router.replace("/(tabs)/tickets" as never),
+            }}
           />
         </View>
       </View>

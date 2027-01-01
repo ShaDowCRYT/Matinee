@@ -12,6 +12,7 @@ import { HoldTimer } from "../../../components/HoldTimer";
 import { Icon } from "../../../components/Icon";
 import { SeatMap } from "../../../components/SeatMap";
 import { Skeleton } from "../../../components/Skeleton";
+import { SystemState } from "../../../components/SystemState";
 import { Text } from "../../../components/Text";
 import { TopBar } from "../../../components/TopBar";
 import { useToast } from "../../../components/Toast";
@@ -268,16 +269,6 @@ export default function SeatSelectionRoute() {
     }
   }, [showtimeId, optimistic, seatStates, firstHoldToastShown, reduceMotion, show, refetchAvailability, seatById]);
 
-  useEffect(() => {
-    if (!busyState) return;
-    const ms = Math.max(1, (busyState.retryAfterSeconds ?? 2)) * 1000;
-    const t = setTimeout(() => {
-      setBusyState(null);
-      void refetchAvailability();
-    }, ms);
-    return () => clearTimeout(t);
-  }, [busyState, refetchAvailability]);
-
   if (!showtimeId) {
     return <View style={[styles.screen, { backgroundColor: color.bg }]}><TopBar title="Choose seats" onBack={() => router.back()} /><EmptyState type="error" title="Showtime not found" body="This showtime isn't available." actionLabel="Go back" onAction={() => router.back()} /></View>;
   }
@@ -296,12 +287,16 @@ export default function SeatSelectionRoute() {
   }
 
   if (seatMapQuery.isError || !seatMapQuery.data) {
-    const mapped = mapApiError(seatMapQuery.error);
     return (
       <View style={[styles.screen, { backgroundColor: color.bg }]}>
         <TopBar title="Choose seats" showBack onBack={() => router.back()} />
         <View style={styles.centered}>
-          <EmptyState type={mapped.kind === "offline" ? "offline" : mapped.kind === "busy" ? "busy" : "error"} title="Could not load seats" body={mapped.copy} actionLabel="Retry" onAction={() => { void seatMapQuery.refetch(); void refetchAvailability(); }} />
+          <SystemState
+            error={seatMapQuery.error}
+            onRetry={() => { void seatMapQuery.refetch(); void refetchAvailability(); }}
+            errorTitle="Could not load seats"
+            busyTitle="Seats are busy right now"
+          />
         </View>
       </View>
     );
@@ -335,19 +330,29 @@ export default function SeatSelectionRoute() {
       <View style={[styles.screen, { backgroundColor: color.bg }]}>
         <TopBar title="Choose seats" showBack onBack={() => router.back()} />
         <View style={styles.centered}>
-          <EmptyState type="busy" title="Busy right now" body={busyState.message} actionLabel="Retry now" onAction={() => { setBusyState(null); void refetchAvailability(); }} />
+          <SystemState
+            kind="busy"
+            title="It is busy right now"
+            body={busyState.message}
+            retryAfterSeconds={busyState.retryAfterSeconds}
+            onRetry={() => { setBusyState(null); void refetchAvailability(); }}
+          />
         </View>
       </View>
     );
   }
 
-  const mappedAvailabilityError = availabilityError ? mapApiError(availabilityError) : null;
-  if (mappedAvailabilityError && !server) {
+  if (availabilityError && !server) {
     return (
       <View style={[styles.screen, { backgroundColor: color.bg }]}>
         <TopBar title="Choose seats" showBack onBack={() => router.back()} />
         <View style={styles.centered}>
-          <EmptyState type={mappedAvailabilityError.kind === "offline" ? "offline" : mappedAvailabilityError.kind === "busy" ? "busy" : "error"} title="Could not load seats" body={mappedAvailabilityError.copy} actionLabel="Retry" onAction={() => { setAvailabilityError(null); void refetchAvailability(); }} />
+          <SystemState
+            error={availabilityError}
+            onRetry={() => { setAvailabilityError(null); void refetchAvailability(); }}
+            errorTitle="Could not load seats"
+            busyTitle="Seats are busy right now"
+          />
         </View>
       </View>
     );

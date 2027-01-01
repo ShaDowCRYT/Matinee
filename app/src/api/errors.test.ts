@@ -67,6 +67,20 @@ describe("error table", () => {
     expect(mapApiError(new TimeoutError()).kind).toBe("offline");
   });
 
+  it("maps 429, 503 and SERVER_BUSY to busy even with unknown codes", () => {
+    expect(mapApiError(new ApiError(429, "UNKNOWN_ERROR", undefined, 7))).toMatchObject({
+      kind: "busy",
+      retryAfterSeconds: 7,
+    });
+    expect(mapApiError(new ApiError(503, "UNKNOWN_ERROR", undefined, 5))).toMatchObject({
+      kind: "busy",
+      retryAfterSeconds: 5,
+    });
+    expect(mapApiError(new ApiError(500, "SERVER_BUSY"))).toMatchObject({
+      kind: "busy",
+    });
+  });
+
   it("reads an error code and Retry-After from a response", async () => {
     const error = await readApiFailure(
       fakeResponse({ status: 429, body: { code: "RATE_LIMITED" }, retryAfter: "90" }),

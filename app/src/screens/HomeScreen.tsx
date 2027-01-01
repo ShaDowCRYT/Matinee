@@ -1,16 +1,14 @@
 import React from "react";
 import { StyleSheet, View } from "react-native";
 
-import { NetworkError, TimeoutError } from "../api/errors";
 import type { HealthResponse } from "../api/client";
 import { Button } from "../components/Button";
 import { Card } from "../components/Card";
 import { Screen } from "../components/Screen";
 import { Skeleton } from "../components/Skeleton";
-import { StateView } from "../components/StateView";
+import { SystemState } from "../components/SystemState";
 import { Text } from "../components/Text";
 import { useHealth } from "../features/health/useHealth";
-import { router } from "expo-router";
 import { tokens } from "../theme/tokens";
 
 export function HomeScreen() {
@@ -32,23 +30,21 @@ export function HomeScreen() {
       {isPending ? <HealthSkeleton /> : null}
 
       {!isPending && error ? (
-        <StateView errorMessage={friendlyErrorMessage(error)} onRetry={refresh} />
+        <SystemState
+          error={error}
+          onRetry={refresh}
+          errorTitle="Could not load server status"
+          busyTitle="Server status is busy right now"
+        />
       ) : null}
 
       {!isPending && !error && !data ? (
-        <StateView emptyMessage="No server status yet. Pull down to refresh." />
+        <Text variant="body" color="textSecondary">
+          No server status yet. Pull down to refresh.
+        </Text>
       ) : null}
 
       {!isPending && !error && data ? <HealthCard data={data} onRefresh={refresh} /> : null}
-
-      {__DEV__ ? (
-        <Button
-          label="Component gallery"
-          variant="ghost"
-          onPress={() => router.push("/dev/gallery")}
-          accessibilityLabel="Open component gallery"
-        />
-      ) : null}
     </Screen>
   );
 }
@@ -97,27 +93,6 @@ function StatusRow({ label, value }: { label: string; value: HealthResponse["dat
       </Text>
     </View>
   );
-}
-
-function friendlyErrorMessage(error: unknown): string {
-  if (error instanceof NetworkError) {
-    return "No connection. Check your internet and try again.";
-  }
-  if (error instanceof TimeoutError) {
-    return "The server took too long to answer. Try again.";
-  }
-  return "Something went wrong. Try again.";
-}
-
-function formatServiceUnavailable(details?: HealthResponse): string {
-  if (!details) {
-    return "The server is up but a service is down.";
-  }
-  const unavailable: string[] = [];
-  if (details.database !== "ok") unavailable.push("Database: unavailable");
-  if (details.redis !== "ok") unavailable.push("Redis: unavailable");
-  const services = unavailable.length > 0 ? unavailable.join(", ") : "A service is unavailable";
-  return `${services}. The server is up but a service is down.`;
 }
 
 const styles = StyleSheet.create({

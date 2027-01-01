@@ -2,7 +2,6 @@ import React, { useCallback, useEffect, useRef, useState } from "react";
 import { ScrollView, StyleSheet, View } from "react-native";
 import { router } from "expo-router";
 
-import { mapApiError } from "../../api/errors";
 import type { OrderResponse } from "../../api/types";
 import { Button } from "../../components/Button";
 import { Card } from "../../components/Card";
@@ -11,6 +10,7 @@ import { FormAlert } from "../../components/FormAlert";
 import { Icon } from "../../components/Icon";
 import { ProgressRing } from "../../components/ProgressRing";
 import { Skeleton } from "../../components/Skeleton";
+import { SystemState } from "../../components/SystemState";
 import { Text } from "../../components/Text";
 import {
   createConfirmingPoller,
@@ -192,18 +192,18 @@ export function ConfirmingScreen({ orderId }: ConfirmingScreenProps) {
   }
 
   if (view === "error") {
-    const mapped = mapApiError(error);
-    const emptyType = mapped.kind === "offline" ? "offline" : mapped.kind === "busy" ? "busy" : "error";
-    const fatal = mapped.kind === "fatal";
     return (
       <View style={[styles.screen, { backgroundColor: color.bg }]}>
         <View style={styles.centered}>
-          <EmptyState
-            type={emptyType}
-            title="Could not check your payment"
-            body={mapped.copy}
-            actionLabel={fatal ? "Back to films" : "Retry"}
-            onAction={fatal ? () => router.replace("/(tabs)" as never) : startPolling}
+          <SystemState
+            error={error}
+            onRetry={startPolling}
+            errorTitle="Could not check your payment"
+            busyTitle="Payment check is busy right now"
+            fatalAction={{
+              label: "Back to films",
+              onPress: () => router.replace("/(tabs)" as never),
+            }}
           />
         </View>
       </View>

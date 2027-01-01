@@ -2,12 +2,12 @@ import React, { useCallback, useEffect, useState } from "react";
 import { StyleSheet, View } from "react-native";
 import { router, useLocalSearchParams } from "expo-router";
 
-import { ApiError, mapApiError } from "../../../api/errors";
+import { ApiError } from "../../../api/errors";
 import { BottomSheet } from "../../../components/BottomSheet";
 import { Button } from "../../../components/Button";
 import { Card } from "../../../components/Card";
-import { EmptyState } from "../../../components/EmptyState";
 import { Skeleton } from "../../../components/Skeleton";
+import { SystemState } from "../../../components/SystemState";
 import { Text } from "../../../components/Text";
 import { TopBar } from "../../../components/TopBar";
 import { enterWaitingRoom } from "../../../features/booking/api";
@@ -54,7 +54,12 @@ export default function BookGateRoute() {
     return (
       <View style={[styles.screen, { backgroundColor: color.bg }]}>
         <TopBar title="Choose seats" onBack={() => router.back()} />
-        <EmptyState type="error" title="Showtime not found" body="This showtime isn't available." actionLabel="Go back" onAction={() => router.back()} />
+        <SystemState
+          kind="error"
+          title="Showtime not found"
+          body="This showtime isn't available."
+          onRetry={() => router.back()}
+        />
       </View>
     );
   }
@@ -83,8 +88,6 @@ export default function BookGateRoute() {
     );
   }
 
-  const mapped = error ? mapApiError(error) : null;
-  const isBusy = mapped?.kind === "busy";
   const showNotFound = error instanceof ApiError && (error.code === "SHOWTIME_NOT_FOUND" || error.code === "SHOWTIME_CANCELLED" || error.code === "SHOWTIME_CLOSED");
 
   return (
@@ -98,15 +101,12 @@ export default function BookGateRoute() {
             <Skeleton shape="line" width="80%" />
           </View>
         ) : error ? (
-          <EmptyState
-            type={isBusy ? "busy" : showNotFound ? "error" : "error"}
-            title={showNotFound ? mapped?.copy ?? "This showtime isn't available." : isBusy ? "Busy right now" : "Could not open booking"}
-            body={isBusy ? "Lots of people are booking right now. Try again in a moment." : mapped?.copy ?? "Something went wrong. Try again."}
-            actionLabel={isBusy || !showNotFound ? "Retry" : "Go back"}
-            onAction={() => {
-              if (isBusy || !showNotFound) void doEnter();
-              else router.back();
-            }}
+          <SystemState
+            error={error}
+            onRetry={() => { void doEnter(); }}
+            errorTitle={showNotFound ? "Showtime not found" : "Could not open booking"}
+            busyTitle="Booking is busy right now"
+            fatalAction={showNotFound ? { label: "Go back", onPress: () => router.back() } : undefined}
           />
         ) : (
           <View style={{ gap: tokens.space.md }}>

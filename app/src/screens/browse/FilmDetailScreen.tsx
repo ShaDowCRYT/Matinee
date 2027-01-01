@@ -3,15 +3,15 @@ import { Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { Image } from "expo-image";
 import { router } from "expo-router";
 
-import { mapApiError } from "../../api/errors";
 import { Badge } from "../../components/Badge";
 import { Button } from "../../components/Button";
 import { Chip } from "../../components/Chip";
-import { EmptyState } from "../../components/EmptyState";
 import { Icon } from "../../components/Icon";
 import { PosterFade } from "../../components/PosterFade";
 import { Skeleton } from "../../components/Skeleton";
+import { SystemState } from "../../components/SystemState";
 import { Text } from "../../components/Text";
+import { TopBar } from "../../components/TopBar";
 import { useMovie } from "../../features/movies/hooks";
 import { useMovieShowtimes } from "../../features/showtimes/hooks";
 import { selectFirstCinemaForDate } from "../../features/showtimes/selectFirstCinema";
@@ -69,24 +69,20 @@ export function FilmDetailScreen({
   }
 
   if (movieQuery.isError || !movieQuery.data) {
-    const mapped = mapApiError(movieQuery.error);
-    const emptyType =
-      mapped.kind === "offline" ? "offline" : mapped.kind === "busy" ? "busy" : "error";
     return (
-      <View style={[styles.centered, { backgroundColor: color.bg }]}>
-        <EmptyState
-          type={emptyType}
-          title={
-            emptyType === "offline"
-              ? "You're offline"
-              : emptyType === "busy"
-                ? "Film details are busy right now"
-                : "Film not available"
-          }
-          body={mapped.copy}
-          actionLabel="Go back"
-          onAction={() => router.back()}
-        />
+      <View style={[styles.screen, { backgroundColor: color.bg }]}>
+        <TopBar title="Film" showBack onBack={() => router.back()} />
+        <View style={styles.centered}>
+          <SystemState
+            error={movieQuery.error}
+            onRetry={() => {
+              void movieQuery.refetch();
+            }}
+            busyTitle="Film details are busy right now"
+            errorBody="We could not load this film. Check your connection and try again."
+            fatalAction={{ label: "Go back", onPress: () => router.back() }}
+          />
+        </View>
       </View>
     );
   }
@@ -186,6 +182,15 @@ export function FilmDetailScreen({
                 <Skeleton shape="block" width={56} height={56} />
                 <Skeleton shape="block" width={56} height={56} />
               </View>
+            ) : showtimesQuery.isError ? (
+              <SystemState
+                error={showtimesQuery.error}
+                onRetry={() => {
+                  void showtimesQuery.refetch();
+                }}
+                errorTitle="Could not load showtimes"
+                busyTitle="Showtimes are busy right now"
+              />
             ) : dates.length === 0 ? (
               <Text variant="body" color="textSecondary">
                 No showtimes this week. Check back soon.

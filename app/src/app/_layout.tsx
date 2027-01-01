@@ -12,15 +12,17 @@ import {
   DMSerifDisplay_400Regular,
   DMSerifDisplay_400Regular_Italic,
 } from "@expo-google-fonts/dm-serif-display";
-import { SplashScreen, Stack } from "expo-router";
+import { SplashScreen, Stack, useRouter } from "expo-router";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { SafeAreaProvider, SafeAreaView } from "react-native-safe-area-context";
 
 import { tokens } from "../theme/tokens";
 import { ThemeProvider, useTheme } from "../theme/useTheme";
-import { ToastProvider } from "../components/Toast";
+import { ToastProvider, useToast } from "../components/Toast";
+import { ErrorBoundary } from "../components/ErrorBoundary";
 import { authActions, authStorage, configureSessionClient } from "../features/auth/actions";
 import { startBootGuard } from "../features/auth/bootRestore";
+import { SESSION_ENDED_MESSAGE, SESSION_ENDED_ROUTE } from "../features/auth/sessionEnded";
 import { useSessionStore } from "../features/auth/session";
 import { initSentry } from "../lib/sentry";
 
@@ -61,10 +63,28 @@ function RootStack() {
         <Stack.Screen name="book/[showtimeId]" />
         <Stack.Screen name="book/order/[orderId]/confirming" />
         <Stack.Screen name="ticket/[orderId]" />
+        <Stack.Screen name="about" />
         <Stack.Screen name="dev/gallery" />
+        <Stack.Screen name="dev/health" />
       </Stack>
     </SafeAreaView>
   );
+}
+
+function SessionEndedWatcher() {
+  const notice = useSessionStore((state) => state.sessionEndedNotice);
+  const consume = useSessionStore((state) => state.consumeSessionEndedNotice);
+  const { show } = useToast();
+  const router = useRouter();
+
+  useEffect(() => {
+    if (!notice) return;
+    show({ type: "info", message: SESSION_ENDED_MESSAGE });
+    consume();
+    router.replace(SESSION_ENDED_ROUTE as never);
+  }, [notice, show, consume, router]);
+
+  return null;
 }
 
 function BootErrorView({ onRetry }: { onRetry: () => void }) {
@@ -147,7 +167,16 @@ export default function RootLayout() {
         <QueryClientProvider client={queryClient}>
           <ThemeProvider>
             <ToastProvider>
-              {bootError ? <BootErrorView onRetry={handleRetry} /> : <RootStack />}
+              <ErrorBoundary>
+                {bootError ? (
+                  <BootErrorView onRetry={handleRetry} />
+                ) : (
+                  <>
+                    <SessionEndedWatcher />
+                    <RootStack />
+                  </>
+                )}
+              </ErrorBoundary>
             </ToastProvider>
           </ThemeProvider>
         </QueryClientProvider>

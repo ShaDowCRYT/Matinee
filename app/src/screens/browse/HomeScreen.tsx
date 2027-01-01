@@ -4,12 +4,11 @@ import { FlashList } from "@shopify/flash-list";
 import { Image } from "expo-image";
 import { router } from "expo-router";
 
-import { mapApiError } from "../../api/errors";
 import type { MovieSummary } from "../../api/types";
 import { Badge } from "../../components/Badge";
 import { Button } from "../../components/Button";
-import { EmptyState } from "../../components/EmptyState";
 import { MovieCard } from "../../components/MovieCard";
+import { SystemState } from "../../components/SystemState";
 import { PosterFade } from "../../components/PosterFade";
 import { Skeleton } from "../../components/Skeleton";
 import { Text } from "../../components/Text";
@@ -59,26 +58,22 @@ export function HomeScreen() {
   const hasError = nowPlaying.isError && upcoming.isError && !hero;
 
   if (hasError) {
-    const mapped = mapApiError(nowPlaying.error ?? upcoming.error);
-    const emptyType =
-      mapped.kind === "offline" ? "offline" : mapped.kind === "busy" ? "busy" : "error";
     return (
-      <View style={[styles.centered, { backgroundColor: color.bg }]}>
-        <EmptyState
-          type={emptyType}
-          title={
-            emptyType === "offline"
-              ? "You're offline"
-              : emptyType === "busy"
-                ? "Listings are busy right now"
-                : "Could not load films"
-          }
-          body={mapped.copy}
-          actionLabel="Retry"
-          onAction={() => {
-            void handleRefresh();
-          }}
-        />
+      <View style={[styles.screen, { backgroundColor: color.bg }]}>
+        <Text variant="title1" color="textPrimary" style={styles.errorHeader}>
+          Home
+        </Text>
+        <View style={styles.centered}>
+          <SystemState
+            error={nowPlaying.error ?? upcoming.error}
+            onRetry={() => {
+              void handleRefresh();
+            }}
+            errorTitle="Could not load films"
+            busyTitle="Listings are busy right now"
+            offlineBody="Connect to the internet to see showtimes and book seats."
+          />
+        </View>
       </View>
     );
   }
@@ -122,7 +117,7 @@ export function HomeScreen() {
             <Text variant="display" color="textPrimary" numberOfLines={2}>
               {hero.title}
             </Text>
-            <Text variant="caption" color="textSecondary" numberOfLines={1}>
+            <Text variant="caption" color="textSecondary" numberOfLines={2}>
               {hero.genres.slice(0, 2).join(", ") || formatRating(hero.rating)}
             </Text>
             <View style={styles.heroButtonWrap}>
@@ -213,6 +208,10 @@ const styles = StyleSheet.create({
   },
   content: {
     paddingBottom: tokens.space["2xl"],
+  },
+  errorHeader: {
+    paddingHorizontal: tokens.space.lg,
+    paddingTop: tokens.space.md,
   },
   centered: {
     flex: 1,

@@ -218,13 +218,23 @@ export function mapApiError(error: unknown): ErrorMapping & { code: ApiErrorCode
   }
   if (error instanceof ApiError) {
     const mapped = errorTable[error.code] ?? errorTable.UNKNOWN_ERROR;
-    if (error.code === "RATE_LIMITED") {
+    if (error.status === 429 || error.code === "RATE_LIMITED") {
       const minutes = Math.max(1, Math.ceil((error.retryAfterSeconds ?? 60) / 60));
       return {
-        ...mapped,
+        ...(errorTable[error.code] ?? errorTable.RATE_LIMITED),
         code: error.code,
+        kind: "busy",
         retryAfterSeconds: error.retryAfterSeconds,
         copy: `Too many attempts. Try again in ${minutes} ${minutes === 1 ? "minute" : "minutes"}.`,
+      };
+    }
+    if (error.status === 503 || error.code === "SERVER_BUSY") {
+      return {
+        ...(errorTable[error.code] ?? errorTable.SERVER_BUSY),
+        code: error.code,
+        kind: "busy",
+        retryAfterSeconds: error.retryAfterSeconds,
+        copy: (errorTable[error.code] ?? errorTable.SERVER_BUSY).copy,
       };
     }
     if (error.code === "WEAK_PASSWORD") {

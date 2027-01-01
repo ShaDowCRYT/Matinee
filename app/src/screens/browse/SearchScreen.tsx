@@ -1,15 +1,14 @@
-import React, { useEffect, useState } from "react";
+import React, { useState } from "react";
 import { StyleSheet, View } from "react-native";
 import { FlashList } from "@shopify/flash-list";
 import { router } from "expo-router";
 
-import { ApiError, mapApiError } from "../../api/errors";
 import type { MovieSummary } from "../../api/types";
 import { EmptyState } from "../../components/EmptyState";
 import { Input } from "../../components/Input";
 import { MovieCard } from "../../components/MovieCard";
+import { SystemState } from "../../components/SystemState";
 import { Text } from "../../components/Text";
-import { useToast } from "../../components/Toast";
 import { useDebouncedValue } from "../../features/movies/debounce";
 import { useSearch } from "../../features/movies/hooks";
 import { formatRating } from "../../lib/format";
@@ -21,19 +20,9 @@ const SKELETON_ROWS = [1, 2, 3, 4];
 
 export function SearchScreen() {
   const { color } = useTheme();
-  const toast = useToast();
   const [query, setQuery] = useState("");
   const debouncedQuery = useDebouncedValue(query.trim(), SEARCH_DEBOUNCE_MS);
   const search = useSearch(debouncedQuery);
-
-  useEffect(() => {
-    if (search.error instanceof ApiError && search.error.status === 429) {
-      toast.show({
-        type: "info",
-        message: "Searching too fast. Try again in a moment.",
-      });
-    }
-  }, [search.error, toast]);
 
   const results = search.data?.data.results ?? [];
   const isIdle = debouncedQuery.length === 0;
@@ -71,30 +60,16 @@ export function SearchScreen() {
           ))}
         </View>
       ) : search.isError ? (
-        (() => {
-          const mapped = mapApiError(search.error);
-          const emptyType =
-            mapped.kind === "offline" ? "offline" : mapped.kind === "busy" ? "busy" : "error";
-          return (
-            <View style={styles.centered}>
-              <EmptyState
-                type={emptyType}
-                title={
-                  emptyType === "offline"
-                    ? "You're offline"
-                    : emptyType === "busy"
-                      ? "Search is busy right now"
-                      : "Could not search films"
-                }
-                body={mapped.copy}
-                actionLabel="Retry"
-                onAction={() => {
-                  void search.refetch();
-                }}
-              />
-            </View>
-          );
-        })()
+        <View style={styles.centered}>
+          <SystemState
+            error={search.error}
+            onRetry={() => {
+              void search.refetch();
+            }}
+            errorTitle="Could not search films"
+            busyTitle="Search is busy right now"
+          />
+        </View>
       ) : isNoResults ? (
         <View style={styles.centered}>
           <EmptyState

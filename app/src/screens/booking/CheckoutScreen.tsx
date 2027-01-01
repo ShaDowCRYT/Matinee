@@ -38,6 +38,7 @@ import { EmptyState } from "../../components/EmptyState";
 import { FormAlert } from "../../components/FormAlert";
 import { Icon } from "../../components/Icon";
 import { Skeleton } from "../../components/Skeleton";
+import { SystemState } from "../../components/SystemState";
 import { Text } from "../../components/Text";
 import { TopBar } from "../../components/TopBar";
 import { formatMoney, formatShowtimeDateLabel } from "../../lib/format";
@@ -580,25 +581,22 @@ export function CheckoutScreen({ showtimeId, seatIdsParam, orderIdParam }: Check
   }
 
   if (phase === "offline" || phase === "busy" || phase === "error") {
-    const mapped = mapApiError(error);
-    const emptyType = phase === "offline" ? "offline" : phase === "busy" ? "busy" : "error";
-    const title =
-      phase === "offline" ? "You're offline" : phase === "busy" ? "Busy right now" : "Could not prepare checkout";
-    const fatal = mapped.kind === "fatal";
     return (
       <View style={[styles.screen, { backgroundColor: color.bg }]}>
         <TopBar title="Checkout" showBack onBack={() => { void handleBack(); }} />
         <View style={styles.centered}>
-          <EmptyState
-            type={emptyType}
-            title={title}
-            body={mapped.copy}
-            actionLabel={fatal ? "Go back" : "Retry"}
-            onAction={
-              fatal
-                ? () => { allowLeaveRef.current = true; router.back(); }
-                : retryCreate
-            }
+          <SystemState
+            error={error}
+            onRetry={retryCreate}
+            errorTitle="Could not prepare checkout"
+            busyTitle="Checkout is busy right now"
+            fatalAction={{
+              label: "Go back",
+              onPress: () => {
+                allowLeaveRef.current = true;
+                router.back();
+              },
+            }}
           />
         </View>
       </View>

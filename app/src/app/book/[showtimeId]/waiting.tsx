@@ -3,11 +3,10 @@ import { AppState, ScrollView, StyleSheet, View } from "react-native";
 import { Image } from "expo-image";
 import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
 
-import { mapApiError } from "../../../api/errors";
 import { Button } from "../../../components/Button";
 import { Card } from "../../../components/Card";
-import { EmptyState } from "../../../components/EmptyState";
 import { Skeleton } from "../../../components/Skeleton";
+import { SystemState } from "../../../components/SystemState";
 import { Text } from "../../../components/Text";
 import { TopBar } from "../../../components/TopBar";
 import { enterWaitingRoom, fetchSeatMap, getWaitingRoomStatus, leaveWaitingRoom } from "../../../features/booking/api";
@@ -140,9 +139,6 @@ export default function WaitingRoomRoute() {
     }
   };
 
-  const mapped = error ? mapApiError(error) : null;
-  const busy = mapped?.kind === "busy";
-
   if (loading && !status) {
     return (
       <View style={[styles.screen, { backgroundColor: color.bg }]}>
@@ -157,12 +153,11 @@ export default function WaitingRoomRoute() {
       <View style={[styles.screen, { backgroundColor: color.bg }]}>
         <TopBar title="Waiting room" onBack={() => router.back()} />
         <View style={styles.centered}>
-          <EmptyState
-            type={busy ? "busy" : "error"}
-            title={busy ? "Busy right now" : "Could not load waiting room"}
-            body={mapped?.copy ?? "Something went wrong."}
-            actionLabel="Retry"
-            onAction={() => { setError(null); setLoading(true); void pollOnce(); }}
+          <SystemState
+            error={error}
+            onRetry={() => { setError(null); setLoading(true); void pollOnce(); }}
+            errorTitle="Could not load waiting room"
+            busyTitle="Waiting room is busy right now"
           />
         </View>
       </View>
@@ -229,8 +224,12 @@ export default function WaitingRoomRoute() {
           </Card>
         )}
 
-        {busy && status ? (
-          <EmptyState type="busy" title="Busy right now" body={mapped?.copy ?? "Try again in a moment."} actionLabel="Retry" onAction={() => { setError(null); void pollOnce(); }} />
+        {error && status ? (
+          <SystemState
+            error={error}
+            onRetry={() => { setError(null); void pollOnce(); }}
+            busyTitle="Waiting room is busy right now"
+          />
         ) : null}
 
         <Card>

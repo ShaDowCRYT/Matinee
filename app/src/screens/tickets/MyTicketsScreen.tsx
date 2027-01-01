@@ -4,7 +4,6 @@ import { Image } from "expo-image";
 import { router } from "expo-router";
 import { FlashList } from "@shopify/flash-list";
 
-import { mapApiError } from "../../api/errors";
 import type { TicketStatusFilter } from "../../api/types";
 import { useSessionStore } from "../../features/auth/session";
 import { useTicketsList } from "../../features/tickets/hooks";
@@ -18,6 +17,7 @@ import { EmptyState } from "../../components/EmptyState";
 import { Icon } from "../../components/Icon";
 import { Segmented } from "../../components/Segmented";
 import { Skeleton } from "../../components/Skeleton";
+import { SystemState } from "../../components/SystemState";
 import { Text } from "../../components/Text";
 import { formatShowtimeDateLabel } from "../../lib/format";
 import { tokens } from "../../theme/tokens";
@@ -98,9 +98,9 @@ export function MyTicketsScreen() {
               <View style={styles.ticketMeta}>
                 {badge ? <Badge type={badge.type} label={badge.label} /> : null}
                 <Text variant="headline" color="textPrimary" numberOfLines={2}>{ticket.film}</Text>
-                <Text variant="caption" color="textSecondary" numberOfLines={1}>{dateLine}</Text>
-                <Text variant="caption" color="textSecondary" numberOfLines={1}>
-                  {ticket.screen} · {seats}
+                <Text variant="caption" color="textSecondary" numberOfLines={2}>{dateLine}</Text>
+                <Text variant="caption" color="textSecondary" numberOfLines={2}>
+                  {ticket.screen} A� {seats}
                 </Text>
                 {note ? <Text variant="caption" color="statusInfo">{note}</Text> : null}
               </View>
@@ -133,7 +133,6 @@ export function MyTicketsScreen() {
     );
   }
 
-  const mappedError = query.isError ? mapApiError(query.error) : null;
   const showSkeletons = query.isLoading;
   const showError = query.isError && tickets.length === 0;
   const showEmpty = !showSkeletons && !showError && tickets.length === 0;
@@ -158,12 +157,11 @@ export function MyTicketsScreen() {
         </View>
       ) : showError ? (
         <View style={styles.centered}>
-          <EmptyState
-            type={mappedError?.kind === "offline" ? "offline" : mappedError?.kind === "busy" ? "busy" : "error"}
-            title="Could not load tickets"
-            body={mappedError?.copy ?? "Something went wrong. Try again."}
-            actionLabel="Retry"
-            onAction={() => { void query.refetch(); }}
+          <SystemState
+            error={query.error}
+            onRetry={() => { void query.refetch(); }}
+            errorTitle="Could not load tickets"
+            busyTitle="Tickets are busy right now"
           />
         </View>
       ) : showEmpty ? (
