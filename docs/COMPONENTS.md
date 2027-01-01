@@ -85,11 +85,11 @@ No hex/rgba/font sizes/spacing/radii outside `app/src/theme/tokens.ts`.
 
 ## EmptyState
 - Purpose: empty/error/offline/busy screen state.
-- Props: `type`, `title`, `body`, `actionLabel`, `onAction`.
+- Props: `type`, `title`, `body`, `actionLabel`, `onAction`, `actionVariant` (primary/secondary), `caption`, `accessibilityLabel`.
 - States: empty/error/offline/busy.
 - Tokens: surface/text/icon/radius/space.
-- A11y: labeled container; optional action button.
-- Example: `<EmptyState type="offline" title="You're offline" body="Reconnect." />`
+- A11y: labeled container; optional action button; optional caption under the action (for countdowns).
+- Example: `<EmptyState type="offline" title="You are offline" body="Reconnect." actionLabel="Try again" onAction={retry} caption="Retrying in 5 s" />`
 
 ## SeatMap
 - Purpose: interactive seat selection.
@@ -163,8 +163,40 @@ No hex/rgba/font sizes/spacing/radii outside `app/src/theme/tokens.ts`.
 - A11y: `accessibilityRole="tablist"` container, each option is a `tab` with `accessibilityState.selected` and a 44pt minimum height.
 - Example: `<Segmented options={[{ key: "upcoming", label: "Upcoming" }, { key: "past", label: "Past" }]} value={when} onChange={setWhen} accessibilityLabel="Ticket timeframe" />`
 
+## SystemState
+- Purpose: shared busy/offline/error UI with one mapping through `api/errors.ts`.
+- Props: `error`, `kind`, `title`, `body`, `busyTitle`, `offlineTitle`, `errorTitle`, `busyBody`, `offlineBody`, `errorBody`, `retryAfterSeconds`, `onRetry`, `fatalAction`, `accessibilityLabel`.
+- States: busy (429, 503, SERVER_BUSY), offline (network/timeout), error (anything else); busy shows "Retry now", a visible "Retrying in N s" caption from Retry-After (default 5 s), and auto-retries; fatal actions can replace retry.
+- Tokens: via EmptyState and Text; no raw values.
+- A11y: labelled EmptyState, live countdown text, action button at least 44 pt.
+- Example: `<SystemState error={query.error} onRetry={refetch} errorTitle="Could not load films" />`
+
+## SettingsRow
+- Purpose: a tappable row inside Account/About settings cards.
+- Props: `icon`, `label`, `value`, `onPress`, `destructive`, `showDivider`, `disabled`, `accessibilityLabel`.
+- States: default/pressed/disabled; destructive uses `statusError` and no chevron.
+- Tokens: surface/text/statusError/borderSubtle/space; icon uses the 20 pt `xs` size.
+- A11y: button role, label includes the value when present, min height 52 pt.
+- Example: `<SettingsRow icon="sliders" label="Appearance" value="Dark" onPress={openAppearance} showDivider />`
+
+## TmdbLogo
+- Purpose: official TMDB logo for attribution.
+- Props: `width` (default 140), `accessibilityLabel` (default "TMDB logo").
+- States: static; PNG never recoloured or stretched, height derived from the original 190.24:81.52 ratio with `contentFit="contain"`.
+- Tokens: none (supplied official brand image at original proportions).
+- A11y: image role, label "TMDB logo".
+- Example: `<TmdbLogo width={140} />`
+
+## ErrorBoundary
+- Purpose: root crash fallback.
+- Props: `children` (class component; no visual props).
+- States: normal children; on render error shows EmptyState Error with "Try again" that resets the boundary, and captures a fixed, personal-data-free Sentry event.
+- Tokens: bg via `useTheme()` in the fallback.
+- A11y: labelled EmptyState and action button.
+- Example: `<ErrorBoundary><RootStack /></ErrorBoundary>`
+
 ## Helpers
-- **Icon**: 18 SVG icons (search, check, close, clock, eye, eye-off, alert, wifi-off, chevron-left/right, star, ticket, film, home, user, wheelchair, info, check-circle).
+- **Icon**: 20 SVG icons including search, check, close, clock, eye, eye-off, alert, wifi-off, chevron-left/right, star, ticket, film, home, user, wheelchair, info, check-circle, sliders, log-out; sizes xs 20 / sm 16 / md 24 / lg 32.
 - **Seat**: memoized seat cell.
 - **SeatLegend**: seat-state legend.
 - **ProgressRing**: circular progress (optional `showValue=false` for an unlabelled ring).

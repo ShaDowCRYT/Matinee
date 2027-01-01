@@ -26,6 +26,10 @@ import { Ticker } from "../../components/Ticker";
 import { TabBar, type TabKey } from "../../components/TabBar";
 import { HoldTimer } from "../../components/HoldTimer";
 import { Segmented } from "../../components/Segmented";
+import { TmdbLogo } from "../../components/TmdbLogo";
+import { SettingsRow } from "../../components/SettingsRow";
+import { SystemState } from "../../components/SystemState";
+import { NetworkError } from "../../api/errors";
 
 export default function GalleryRoute() {
   if (!__DEV__) return <Redirect href="/" />;
@@ -132,7 +136,7 @@ function Gallery() {
 
       <Section title="Empty states">
         <EmptyState type="empty" title="No showtimes" body="Check back later for new films." actionLabel="Refresh" onAction={() => {}} />
-        <EmptyState type="offline" title="You're offline" body="Reconnect to continue." />
+        <EmptyState type="offline" title="You're offline" body="Reconnect to continue." caption="Retrying in 5 s" />
       </Section>
 
       <Section title="Progress / Poster fade">
@@ -189,6 +193,42 @@ function Gallery() {
           <Button label="Opening secure payment…" onPress={() => {}} loading accessibilityLabel="Opening secure payment…" />
         </Row>
         <Text variant="caption" color="textSecondary">Segmented switches Upcoming and Past tickets; loading buttons show a spinner beside the label.</Text>
+      </Section>
+
+      <Section title="Phase 8e components">
+        <TmdbLogo width={140} />
+        <Card>
+          <SettingsRow
+            icon="sliders"
+            label="Appearance"
+            value="System"
+            onPress={() => {}}
+            showDivider
+          />
+          <SettingsRow icon="info" label="About Matinee" onPress={() => {}} />
+          <SettingsRow
+            icon="log-out"
+            label="Log out"
+            destructive
+            onPress={() => {}}
+          />
+        </Card>
+        <SystemState
+          kind="busy"
+          title="It is busy right now"
+          body="Lots of people are booking this showing. Your place is safe, we will try again in 5 seconds."
+          retryAfterSeconds={5}
+          onRetry={() => {}}
+        />
+        <SystemState error={new NetworkError()} onRetry={() => {}} />
+        <SystemState
+          error={new Error("gallery error")}
+          onRetry={() => {}}
+          errorBody="We could not load this film. Check your connection and try again."
+        />
+        <Text variant="caption" color="textSecondary">
+          SystemState maps busy, offline and error states. ErrorBoundary wraps the root app.
+        </Text>
       </Section>
 
       <BottomSheet open={sheetOpen} onClose={() => setSheetOpen(false)} title="Order summary">
